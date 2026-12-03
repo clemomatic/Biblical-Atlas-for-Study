@@ -12,7 +12,7 @@ function element(tag='div') {
     prepend(node){node.parent=e;children.unshift(node)},
     after(node){if(e.parent){const i=e.parent.children.indexOf(e);node.parent=e.parent;e.parent.children.splice(i+1,0,node)}},
     remove(){if(e.parent){const i=e.parent.children.indexOf(e);if(i>=0)e.parent.children.splice(i,1)}},
-    querySelectorAll(s){return e.matches?.[s]||[]},
+    querySelectorAll(s){return e.matches?.[s]||(s==='.jwsd-ux-destination, .jwsd-ux-focus'?children.filter(n=>['jwsd-ux-destination','jwsd-ux-focus'].includes(n.className)):[])},
     querySelector(s){
       if(e.targets?.[s])return e.targets[s];
       if(s==='.jwsd-ux-shortcuts')return children.find(n=>n.className==='jwsd-ux-shortcuts')||null;
@@ -117,4 +117,30 @@ test('Filter and layer shortcuts delegate to native controls and layers require 
   timeline.setAttribute('aria-pressed','false');map.setAttribute('aria-pressed','true');
   p._uxRefresh(root);assert.equal(buttons[5].disabled,false);
   buttons[5].click();assert.deepEqual(clicked,['filters','layers']);
+});
+
+test('Modal disables outer navigation and restores it when closed',()=>{
+  const p=plugin(), root=element(), host=element(), shadow=element();
+  host.className='atlas-obsidian-surface';host.shadowRoot=shadow;root.append(host);
+  const timeline=element('button'),map=element('button'),search=element('button'),moment=element('button');
+  timeline.textContent='Frise';map.textContent='Carte';
+  timeline.setAttribute('aria-pressed','true');map.setAttribute('aria-pressed','false');
+  shadow.matches={'nav[aria-label="Vue principale"] button':[timeline,map]};
+  shadow.targets={'button[aria-label="Ouvrir la recherche globale"]':search,'[data-testid="timeline-view"] button[aria-label="À ce moment-là"]':moment};
+  p._uxMount(root,'atlas-biblique');
+  const nav=root.children[0], buttons=nav.children[3].children;
+  assert.equal(host.getAttribute('data-jwsd-moment-ready'),'');
+  assert.equal(buttons[0].disabled,false);
+  shadow.targets['[role="dialog"][aria-modal="true"]']=element('aside');
+  p._uxRefresh(root);
+  assert.ok(buttons.every(button=>button.disabled));
+  assert.equal(nav.children[2].disabled,true);
+  delete shadow.targets['[role="dialog"][aria-modal="true"]'];
+  p._uxRefresh(root);
+  assert.equal(buttons[0].disabled,false);
+  assert.equal(nav.children[2].disabled,false);
+  assert.equal(nav.children[1].disabled,true);
+  delete shadow.targets['[data-testid="timeline-view"] button[aria-label="À ce moment-là"]'];
+  p._uxRefresh(root);
+  assert.equal(host.getAttribute('data-jwsd-moment-ready'),null);
 });
