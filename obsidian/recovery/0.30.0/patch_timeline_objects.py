@@ -20,9 +20,10 @@ def patch_timeline_objects(bundle: bytes) -> bytes:
     # Custom colours stay in nr (the native bar style), including any fuzzy endpoints.
     once('style:{width:\x60\x24{Fa}px\x60,...nr},className:\x60jwsd-timeline-period',
          'style:{width:\x60\x24{Fa}px\x60,...nr,...(!Je.defaultColor?{backgroundColor:Je.fuzzyStart||Je.fuzzyEnd?"transparent":"var(--tl-fill)",backgroundImage:Je.fuzzyStart&&Je.fuzzyEnd?"linear-gradient(to right,transparent 0%,var(--tl-fill) 30%,var(--tl-fill) 70%,transparent 100%)":Je.fuzzyStart?"linear-gradient(to right,transparent 0%,var(--tl-fill) 35%)":Je.fuzzyEnd?"linear-gradient(to right,var(--tl-fill) 65%,transparent 100%)":void 0}:{})},className:\x60jwsd-timeline-period')
+    # Retain user-defined point colours as an explicit custom property; no CSS fallback ambiguity.
+    once('style:nr,title:\x60\x24{Je.text} (\x24{Ea(Je.startYear)})\x60',
+         'style:{...nr,"--tl-custom-point":Je.defaultColor?nr.backgroundColor:void 0},title:\x60\x24{Je.text} (\x24{Ea(Je.startYear)})\x60')
     # A compact graphic key complements, rather than replaces, the detailed native legend.
-    once('children:[I.jsx(oy,{className:"size-3.5 text-[var(--color-primary)]"}),"Dans la période :"]}',
-         'children:[I.jsx(oy,{className:"size-3.5 text-[var(--color-primary)]"}),"Dans la période :"]}')
     once('Ri.length>0&&I.jsxs("div",{className:"mt-1.5 flex items-center gap-3 overflow-x-auto',
          'I.jsx("details",{className:"jwsd-timeline-object-legend",children:[I.jsx("summary",{children:"Comprendre les symboles"}),I.jsx("div",{className:"jwsd-timeline-object-key",children:[["point","Événement"],["period","Période"],["life","Vie connue"],["activity","Activité"],["journey","Déplacement"],["uncertain","Datation incertaine"]].map(([kind,label])=>I.jsxs("span",{children:[I.jsx("i",{"aria-hidden":"true","data-jwsd-symbol":kind}),label]},kind))})]}),Ri.length>0&&I.jsxs("div",{className:"mt-1.5 flex items-center gap-3 overflow-x-auto')
     # Multiple children must use jsxs.
