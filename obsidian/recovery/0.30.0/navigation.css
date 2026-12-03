@@ -52,3 +52,18 @@
 .biblelab-side.jwsd-ux-study .biblelab-context-nav button:focus-visible,
 .biblelab-side.jwsd-ux-study .biblelab-tab:focus-visible,
 .jwsd-theme .jwsd-tool-card:focus-visible { outline:2px solid var(--interactive-accent); outline-offset:-2px; }
+
+/* Alpha 12: study-first hierarchy. */
+.biblelab-side.jwsd-ux-study .biblelab-focus-search { margin:0 0 8px; padding:12px; border:1px solid var(--background-modifier-border); border-radius:10px; background:var(--background-secondary); }
+.biblelab-side.jwsd-ux-study .biblelab-focus-search h2 { margin:0 0 8px; font-size:clamp(17px,4cqi,23px); font-weight:650; }
+.biblelab-side.jwsd-ux-study .biblelab-quick-search input { min-height:40px; }
+.biblelab-side.jwsd-ux-study .jwsd-ux-resume { margin:0 0 12px; }
+.biblelab-side.jwsd-ux-study .jwsd-ux-resume button { min-height:36px; }
+.biblelab-side.jwsd-ux-study .biblelab-search-primary, .biblelab-side.jwsd-ux-study .jwsd-ux-reading-actions { display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin-block:8px; }
+.biblelab-side.jwsd-ux-study .biblelab-search-primary button, .biblelab-side.jwsd-ux-study .jwsd-ux-reading-actions button { min-height:34px; white-space:normal; flex:1 1 110px; }
+.biblelab-side.jwsd-ux-study .biblelab-search-primary button:first-child { flex-basis:100%; }
+.biblelab-side.jwsd-ux-study .biblelab-wol-context { margin-block:8px; }
+.biblelab-side.jwsd-ux-study .biblelab-focus-nav .biblelab-tab { min-height:44px; }
+@media(pointer:coarse) {
+ .biblelab-side.jwsd-ux-study .jwsd-ux-resume button, .biblelab-side.jwsd-ux-study .biblelab-search-primary button, .biblelab-side.jwsd-ux-study .jwsd-ux-reading-actions button { min-height:42px; }
+}
