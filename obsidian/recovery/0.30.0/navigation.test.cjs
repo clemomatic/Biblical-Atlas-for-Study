@@ -11,7 +11,11 @@ function element(tag='div') {
     append(...nodes){for(const node of nodes){node.parent=e;children.push(node)}},
     prepend(node){node.parent=e;children.unshift(node)},
     remove(){if(e.parent){const i=e.parent.children.indexOf(e);if(i>=0)e.parent.children.splice(i,1)}},
+    querySelectorAll(s){return e.matches?.[s]||[]},
     querySelector(s){
+      if(e.targets?.[s])return e.targets[s];
+      if(s==='.jwsd-ux-shortcuts')return children.find(n=>n.className==='jwsd-ux-shortcuts')||null;
+      if(s.startsWith('[data-jwsd-action=')){const key=s.split('"')[1];return children.find(n=>n.getAttribute('data-jwsd-action')===key)||null;}
       if(s===':scope > .jwsd-ux-nav')return children.find(n=>n.className==='jwsd-ux-nav')||null;
       if(s==='.atlas-obsidian-surface')return children.find(n=>n.className==='atlas-obsidian-surface')||null;
       if(s==='style[data-jwsd-atlas-style]')return children.find(n=>n.tag==='style'&&n.getAttribute('data-jwsd-atlas-style')!==null)||null;
@@ -57,4 +61,28 @@ test('Focus state stays separate per pane',()=>{
   a.children[0].children[2].click();
   assert.equal(a.children[0].children[2].getAttribute('aria-pressed'),'true');
   assert.equal(b.children[0].children[2].getAttribute('aria-pressed'),'false');
+});
+
+test('Shortcuts use only native handlers and reflect actual selected tab',()=>{
+  const p=plugin(), root=element(), host=element(), shadow=element();
+  host.className='atlas-obsidian-surface';host.shadowRoot=shadow;root.append(host);
+  const timeline=element('button'), map=element('button'), search=element('button'), moment=element('button');
+  timeline.textContent='Frise';map.textContent='Carte';
+  timeline.setAttribute('aria-pressed','true');map.setAttribute('aria-pressed','false');
+  let clicked=[];
+  for(const [button,name] of [[timeline,'timeline'],[map,'map'],[search,'search'],[moment,'moment']])button.click=()=>clicked.push(name);
+  shadow.matches={'nav[aria-label="Vue principale"] button':[timeline,map]};
+  shadow.targets={'button[aria-label="Ouvrir la recherche globale"]':search,'[data-testid="timeline-view"] button[aria-label="À ce moment-là"]':moment};
+  p._uxMount(root,'atlas-biblique');
+  const tools=root.children[0].children[3];
+  assert.equal(tools.children.length,4);
+  assert.equal(tools.children[0].getAttribute('aria-pressed'),'true');
+  assert.equal(host.getAttribute('data-jwsd-shortcuts-ready'),'');
+  tools.children[1].click();tools.children[3].click();tools.children[2].click();
+  assert.deepEqual(clicked,['map','moment','search']);
+  timeline.setAttribute('aria-pressed','false');map.setAttribute('aria-pressed','true');
+  p._uxRefresh(root);assert.equal(tools.children[1].getAttribute('aria-pressed'),'true');
+  delete shadow.targets['button[aria-label="Ouvrir la recherche globale"]'];
+  p._uxRefresh(root);assert.equal(tools.children[2].disabled,true);
+  assert.equal(host.getAttribute('data-jwsd-shortcuts-ready'),null);
 });
