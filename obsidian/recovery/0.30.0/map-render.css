@@ -1,0 +1,16 @@
+/* Alpha 18: map source and historical precision are separate. */
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu .jwsd-map-source-note {
+  margin:4px 0 8px; color:var(--jwsd-muted);font-size:11px;line-height:1.55;
+}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu [role="radio"] {min-height:84px;align-content:start;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .leaflet-control-zoom a {
+  background:var(--jwsd-surface);color:var(--jwsd-text);border-color:var(--jwsd-line);
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .leaflet-control-zoom a:hover {background:var(--jwsd-active);}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .leaflet-control-scale-line {
+  background:var(--jwsd-surface);color:var(--jwsd-text);border-color:var(--jwsd-muted);font-family:var(--jwsd-font);
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .leaflet-control-attribution {
+  background:var(--jwsd-surface);color:var(--jwsd-muted);font-size:10px;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .leaflet-control-attribution a {color:var(--jwsd-accent-strong);}
