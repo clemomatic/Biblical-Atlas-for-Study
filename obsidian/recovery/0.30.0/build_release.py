@@ -8,12 +8,13 @@ from patch_consultation import patch_consultation
 from patch_timeline_theme import patch_timeline_theme
 from patch_timeline_objects import patch_timeline_objects
 from patch_timeline_typography import patch_timeline_typography, TYPOGRAPHY_HELPER
+from patch_timeline_composition import patch_timeline_composition
 from patch_interactions import patch_interactions, YEAR_HELPER
 from patch_context import patch_context, CONTEXT_HELPER
 from patch_speaker import patch_speaker, SPEAKER_HELPER, SPEAKER_CSS
 ROOT = Path(__file__).resolve().parent
 speaker_only = '--speaker-only' in sys.argv
-VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.15.1'
+VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.15.2'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
@@ -47,7 +48,7 @@ with tempfile.TemporaryDirectory() as d:
     # These are the recovered 0.22.9 entry points, not assumptions from the older TS tree.
     for marker in ('biblelab-side-header','biblelab-focus-nav','biblelab-scroller','openStudyDesk','openDeskPanel','openVisualLibrary','openTalkStudio','setTab','renderWol'):
         assert marker.encode() in files[MAIN], 'Study module marker missing: '+marker
-    patched_main = patch_speaker(files[MAIN] if speaker_only else patch_timeline_typography(patch_timeline_objects(patch_timeline_theme(patch_consultation(patch_context(patch_interactions(patch_atlas(patch_study(files[MAIN])))))))))
+    patched_main = patch_speaker(files[MAIN] if speaker_only else patch_timeline_composition(patch_timeline_typography(patch_timeline_objects(patch_timeline_theme(patch_consultation(patch_context(patch_interactions(patch_atlas(patch_study(files[MAIN]))))))))))
     assert patched_main != before[MAIN]
     files[MAIN] = patched_main
     files[CSS] += SPEAKER_CSS.encode()
