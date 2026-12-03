@@ -75,6 +75,7 @@ function jwsdCreateAtlasFloat(plugin,state,initialRect){
     el,body,getState:()=>native.getState(),getRect:()=>({...rect}),
     show(){if(minimized){minimized=false;paint()}},
     navigate(next){native.navigate(next)},navigateKey(key){native.navigateKey(key)},
+    search(query){if(typeof native.search!=='function')return false;native.search(query);return true},
     close(){
       if(closed)return;closed=true;const restore=el.contains(doc.activeElement);
       win.removeEventListener('resize',onResize);win.visualViewport?.removeEventListener('resize',onResize);plugin._uxDisconnect(body,observer);plugin._uxClear(body);
