@@ -16,12 +16,13 @@ from patch_terrain import patch_terrain, TERRAIN_HELPER
 from patch_map_discovery import patch_map_discovery, MAP_DISCOVERY_HELPER
 from patch_map_identity import patch_map_identity, MAP_IDENTITY_HELPER
 from patch_map_trial import patch_map_trial, MAP_TRIAL_HELPER
+from patch_atlas_float import patch_atlas_float, ATLAS_FLOAT_BRIDGE
 from patch_interactions import patch_interactions, YEAR_HELPER
 from patch_context import patch_context, CONTEXT_HELPER
 from patch_speaker import patch_speaker, SPEAKER_HELPER, SPEAKER_CSS
 ROOT = Path(__file__).resolve().parent
 speaker_only = '--speaker-only' in sys.argv
-VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.21.1'
+VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.22'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
@@ -55,12 +56,12 @@ with tempfile.TemporaryDirectory() as d:
     # These are the recovered 0.22.9 entry points, not assumptions from the older TS tree.
     for marker in ('biblelab-side-header','biblelab-focus-nav','biblelab-scroller','openStudyDesk','openDeskPanel','openVisualLibrary','openTalkStudio','setTab','renderWol'):
         assert marker.encode() in files[MAIN], 'Study module marker missing: '+marker
-    patched_main = patch_speaker(files[MAIN] if speaker_only else patch_map_trial(patch_map_identity(patch_map_discovery(patch_terrain(patch_map_render(patch_timeline_collision(patch_timeline_discovery(patch_timeline_composition(patch_timeline_typography(patch_timeline_objects(patch_timeline_theme(patch_consultation(patch_context(patch_interactions(patch_atlas(patch_study(files[MAIN])))))))))))))))))
+    patched_main = patch_speaker(files[MAIN] if speaker_only else patch_atlas_float(patch_map_trial(patch_map_identity(patch_map_discovery(patch_terrain(patch_map_render(patch_timeline_collision(patch_timeline_discovery(patch_timeline_composition(patch_timeline_typography(patch_timeline_objects(patch_timeline_theme(patch_consultation(patch_context(patch_interactions(patch_atlas(patch_study(files[MAIN]))))))))))))))))))
     assert patched_main != before[MAIN]
     files[MAIN] = patched_main
     files[CSS] += SPEAKER_CSS.encode()
     if not speaker_only:
-        files[MAIN] += b'\n\n'+(ROOT/'navigation.js').read_bytes()+b'\n'
+        files[MAIN] += b'\n\n'+(ROOT/'atlas-float.js').read_bytes()+b'\n'+(ROOT/'navigation.js').read_bytes()+b'\n'
         files[CSS] += b'\n\n'+(ROOT/'navigation.css').read_bytes()+b'\n'+(ROOT/'design-system.css').read_bytes()+b'\n'
     manifest['version'] = VERSION
     files[MANIFEST] = (json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode()
