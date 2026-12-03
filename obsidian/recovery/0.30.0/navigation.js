@@ -44,11 +44,62 @@
     async onload() {
       await super.onload();
       this._uxRoots = new Map();
+      this._uxDisposed = false;
+      this.addCommand?.({id:'atlas-study-window',name:'Ouvrir l’Atlas dans une fenêtre d’étude',callback:()=>void this.openStudyAtlas()});
       const ws = this.app.workspace;
       const sync = () => this._uxSync();
       this.registerEvent(ws.on('layout-change', sync));
       this.registerEvent(ws.on('active-leaf-change', sync));
       ws.onLayoutReady(sync);
+    }
+    _uxSetIcon(el,name) { setIcon(el,name); }
+    async openStudyAtlas(state) {
+      try {
+        await this.ready;
+        if(this._uxDisposed) return;
+        if(this._uxFloat) {
+          this._uxFloat.show();
+          if(state && typeof state==='object') this._uxFloat.navigate(state);
+          return;
+        }
+        const leaf=this.app.workspace.getLeavesOfType(ATLAS)[0];
+        const initial=state||this._uxFloatState||leaf?.view?.getState?.()||{};
+        this._uxFloat=jwsdCreateAtlasFloat(this,initial,this._uxFloatRect);
+      } catch(error) {
+        console.error('JWSD Atlas flottant',error);
+        new Notice('Impossible d’ouvrir la fenêtre d’étude de l’Atlas.');
+      }
+    }
+    async openAtlas(key) {
+      if(key && this._uxFloat) {
+        await this.ready;
+        if(this._uxFloat) {
+          this._uxFloat.show();
+          this._uxFloat.navigateKey(key);
+          return;
+        }
+      }
+      return super.openAtlas(key);
+    }
+    _uxCloseAtlasFloat() {
+      const current=this._uxFloat;
+      if(!current)return;
+      this._uxFloatState=current.getState();
+      this._uxFloatRect=current.getRect();
+      this._uxFloat=null;
+      current.close();
+    }
+    async _uxShowAtlasTab() {
+      const current=this._uxFloat;
+      if(!current)return;
+      const state=current.getState();
+      try {
+        await super.openAtlas();
+        const leaf=this.app.workspace.getLeavesOfType(ATLAS)[0];
+        if(!leaf)throw Error('Atlas absent');
+        await leaf.setViewState({type:ATLAS,active:true,state});
+        if(this._uxFloat===current)this._uxCloseAtlasFloat();
+      }catch(error){console.error(error);new Notice('Impossible d’ouvrir l’Atlas en onglet.');}
     }
     _uxOpen(kind) {
       const method = kind === ATLAS ? this.openAtlas : this.openBibleLab;
@@ -123,6 +174,10 @@
           tools.append(button);
         }
         nav.append(tools);
+        if(typeof this._uxCreateNativeAtlas==='function' && !root.classList.contains('jwsd-atlas-float-body')) {
+          const floating=doc.createElement('button');floating.type='button';floating.className='jwsd-ux-float-open';floating.textContent='Fenêtre d’étude';floating.title='Ouvrir l’Atlas dans une fenêtre flottante redimensionnable';
+          floating.addEventListener('click',()=>{const leaf=this.app.workspace.getLeavesOfType(ATLAS).find(item=>item.view?.contentEl===root);void this.openStudyAtlas(leaf?.view?.getState?.())});nav.append(floating);
+        }
       }
       root.classList.add('jwsd-ux-root');
       if (kind === ATLAS) root.classList.add('jwsd-ux-atlas');
@@ -254,6 +309,7 @@
       root.classList.remove('jwsd-ux-root', 'jwsd-ux-atlas', 'jwsd-ux-study');
     }
     onunload() {
+      this._uxDisposed=true;this._uxCloseAtlasFloat();
       for (const [root, entry] of this._uxRoots || []) { this._uxDisconnect(root,entry); this._uxClear(root); }
       this._uxRoots?.clear();
       return super.onunload?.();
