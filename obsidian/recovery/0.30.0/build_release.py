@@ -4,8 +4,9 @@ from pathlib import Path
 import base64, hashlib, json, subprocess, sys, tempfile, zipfile
 from patch_study import patch_study
 from patch_atlas import patch_atlas
+from patch_interactions import patch_interactions, YEAR_HELPER
 ROOT = Path(__file__).resolve().parent
-VERSION = '0.30.0-alpha.6'
+VERSION = '0.30.0-alpha.7'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
@@ -38,7 +39,7 @@ with tempfile.TemporaryDirectory() as d:
     # These are the recovered 0.22.9 entry points, not assumptions from the older TS tree.
     for marker in ('biblelab-side-header','biblelab-focus-nav','biblelab-scroller','openStudyDesk','openDeskPanel','openVisualLibrary','openTalkStudio','setTab','renderWol'):
         assert marker.encode() in files[MAIN], 'Study module marker missing: '+marker
-    patched_main = patch_atlas(patch_study(files[MAIN]))
+    patched_main = patch_interactions(patch_atlas(patch_study(files[MAIN])))
     assert patched_main != before[MAIN]
     files[MAIN] = patched_main
     files[MAIN] += b'\n\n'+(ROOT/'navigation.js').read_bytes()+b'\n'
@@ -60,6 +61,17 @@ with tempfile.TemporaryDirectory() as d:
     assert files[CSS].startswith(before[CSS])
     assert {k for k in files if files[k]!=before[k]} <= {MAIN,CSS,MANIFEST,SUMS}
     assert set(files) == set(before)
+    # Exercise the exact year conversion function included in the release.
+    year_test = d/'year-test.cjs'
+    year_test.write_text(YEAR_HELPER + """
+const assert=require('node:assert/strict');
+assert.equal(jwsdYearPosition('1','bce',-10,20),10.5/20);
+assert.equal(jwsdYearPosition('1','ce',-10,20),11.5/20);
+assert.equal(jwsdYearPosition('607','bce',-1000,2000),394.5/2000);
+for(const value of ['0','-1','1.5','','1e2','99999']) assert.equal(jwsdYearPosition(value,'bce',-1000,2000),null);
+assert.equal(jwsdYearPosition('1','bad',-10,20),null);
+""")
+    subprocess.run(['node',str(year_test)],check=True)
     bundle = d/'main.js'
     bundle.write_bytes(files[MAIN])
     subprocess.run(['node','--check',str(bundle)],check=True)
