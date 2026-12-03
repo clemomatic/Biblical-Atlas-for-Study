@@ -120,3 +120,6 @@
   .jwsd-atlas-float .jwsd-atlas-float-resize {width:32px;height:32px;}
 }
 @media (prefers-reduced-motion:reduce) {.jwsd-atlas-float{transition:none!important;}}
+
+.jwsd-atlas-float{max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);}
+.jwsd-atlas-float .jwsd-ux-shortcuts:has([data-jwsd-action="map"][aria-pressed="true"]) [data-jwsd-action="moment"]{display:none!important;}
