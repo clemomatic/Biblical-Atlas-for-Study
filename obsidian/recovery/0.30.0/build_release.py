@@ -3,7 +3,7 @@
 from pathlib import Path
 import base64, hashlib, json, subprocess, sys, tempfile, zipfile
 ROOT = Path(__file__).resolve().parent
-VERSION = '0.30.0-alpha.3'
+VERSION = '0.30.0-alpha.4'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
@@ -33,6 +33,9 @@ with tempfile.TemporaryDirectory() as d:
     # Confirm the target selectors exist in the recovered bundle, not just the old TS.
     for marker in ('atlas-obsidian-surface','atlas-vault-toolbar','atlas-plugin-workspace','atlas-age-probe','atlas-selection-bar','Vue principale','timeline-view','map-view','detail-panel','À ce moment-là','Ouvrir la recherche globale'):
         assert marker.encode() in files[MAIN], 'Atlas marker missing: '+marker
+    # These are the recovered 0.22.9 entry points, not assumptions from the older TS tree.
+    for marker in ('biblelab-side-header','biblelab-focus-nav','biblelab-scroller','openStudyDesk','openDeskPanel','openVisualLibrary','openTalkStudio','setTab','renderWol'):
+        assert marker.encode() in files[MAIN], 'Study module marker missing: '+marker
     files[MAIN] += b'\n\n'+(ROOT/'navigation.js').read_bytes()+b'\n'
     files[CSS] += b'\n\n'+(ROOT/'navigation.css').read_bytes()+b'\n'
     manifest['version'] = VERSION
