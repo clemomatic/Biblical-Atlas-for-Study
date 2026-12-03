@@ -9,12 +9,13 @@ from patch_timeline_theme import patch_timeline_theme
 from patch_timeline_objects import patch_timeline_objects
 from patch_timeline_typography import patch_timeline_typography, TYPOGRAPHY_HELPER
 from patch_timeline_composition import patch_timeline_composition
+from patch_timeline_discovery import patch_timeline_discovery, DISCOVERY_HELPER
 from patch_interactions import patch_interactions, YEAR_HELPER
 from patch_context import patch_context, CONTEXT_HELPER
 from patch_speaker import patch_speaker, SPEAKER_HELPER, SPEAKER_CSS
 ROOT = Path(__file__).resolve().parent
 speaker_only = '--speaker-only' in sys.argv
-VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.15.2'
+VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.16'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
@@ -48,7 +49,7 @@ with tempfile.TemporaryDirectory() as d:
     # These are the recovered 0.22.9 entry points, not assumptions from the older TS tree.
     for marker in ('biblelab-side-header','biblelab-focus-nav','biblelab-scroller','openStudyDesk','openDeskPanel','openVisualLibrary','openTalkStudio','setTab','renderWol'):
         assert marker.encode() in files[MAIN], 'Study module marker missing: '+marker
-    patched_main = patch_speaker(files[MAIN] if speaker_only else patch_timeline_composition(patch_timeline_typography(patch_timeline_objects(patch_timeline_theme(patch_consultation(patch_context(patch_interactions(patch_atlas(patch_study(files[MAIN]))))))))))
+    patched_main = patch_speaker(files[MAIN] if speaker_only else patch_timeline_discovery(patch_timeline_composition(patch_timeline_typography(patch_timeline_objects(patch_timeline_theme(patch_consultation(patch_context(patch_interactions(patch_atlas(patch_study(files[MAIN])))))))))))
     assert patched_main != before[MAIN]
     files[MAIN] = patched_main
     files[CSS] += SPEAKER_CSS.encode()
@@ -137,6 +138,25 @@ assert.equal(jwsdTimelineDate({startYear:-607,endYear:-537}),'-607 – -537');
 assert.equal(jwsdTimelineDate({}),'');
 """)
     subprocess.run(['node',str(typography_test)],check=True)
+    discovery_test = d/'discovery-test.cjs'
+    discovery_test.write_text(DISCOVERY_HELPER + """
+const assert=require('node:assert/strict');
+const point=(id,x,extra={})=>({id,startPos:x,isPoint:true,timelineLevel:'study',...extra});
+const input=[point('a',100),point('b',120),point('b',120),point('c',170),point('d',205,{timelineLevel:'detail'}),point('shown',125),point('selected',126),point('far',900),point('range',133,{isPoint:false}),point('expired',140,{timelinePresentation:{zoomMin:0,zoomMax:0}})];
+const before=JSON.stringify(input);
+const result=jwsdDiscoveryClusters(input,[point('shown',125)],x=>x,0,500,'selected',0);
+assert.deepEqual(result.map(g=>g.events.map(e=>e.id)),[['a','b','c'],['d']]);
+assert.deepEqual(result.map(g=>g.nextScale),[.75,8]);
+assert.equal(result[0].x,135);
+assert.equal(JSON.stringify(input),before);
+assert.equal(jwsdDiscoveryNextScale(point('x',1,{timelinePresentation:{zoomMin:2,zoomMax:2}}),0),2.4);
+assert.equal(jwsdDiscoveryNextScale(point('x',1,{timelinePresentation:{zoomMin:0,zoomMax:1}}),2),null);
+assert.equal(jwsdDiscoveryNextScale(point('x',1),4),null);
+assert.equal(jwsdDiscoveryClusters(input,input,x=>x,0,500,null,0).length,0);
+assert.equal(jwsdDiscoveryClusters(input,[],x=>x,0,500,null,4).length,0);
+console.log('Discovery: count, deduplication, bounded groups, selection exclusion, future zoom and immutable input passed');
+""")
+    subprocess.run(['node',str(discovery_test)],check=True)
     bundle = d/'main.js'
     bundle.write_bytes(files[MAIN])
     subprocess.run(['node','--check',str(bundle)],check=True)
