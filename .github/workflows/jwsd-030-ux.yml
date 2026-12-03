@@ -16,8 +16,15 @@ jobs:
       - run: node --check obsidian/recovery/0.30.0/navigation.js
       - run: node --test obsidian/recovery/0.30.0/navigation.test.cjs
       - run: python3 obsidian/recovery/0.30.0/build_release.py
+      - name: Chromium smoke test
+        run: |
+          npm install --prefix "$RUNNER_TEMP/jwsd-browser" --no-audit --no-fund playwright-core@1.58.2
+          export JWSD_PLAYWRIGHT="$RUNNER_TEMP/jwsd-browser/node_modules/playwright-core"
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$CHROME_PATH" ]; then node "$JWSD_PLAYWRIGHT/cli.js" install chromium; fi
+          node obsidian/recovery/0.30.0/browser-smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: JW-Study-Desk-0.30.0-alpha.8
-          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.8.zip
+          name: JW-Study-Desk-0.30.0-alpha.9
+          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.9.zip
           if-no-files-found: error
