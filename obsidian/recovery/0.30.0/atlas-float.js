@@ -7,7 +7,7 @@ function jwsdFloatRect(rect,viewport){
 }
 function jwsdCreateAtlasFloat(plugin,state,initialRect){
   const doc=document,win=doc.defaultView;
-  const viewport=()=>({width:win.innerWidth,height:win.innerHeight});
+  const viewport=()=>({width:Math.min(win.innerWidth,win.visualViewport?.width||win.innerWidth),height:Math.min(win.innerHeight,win.visualViewport?.height||win.innerHeight)});
   const el=doc.createElement('section');el.className='jwsd-atlas-float';el.setAttribute('role','dialog');el.setAttribute('aria-modal','false');el.setAttribute('aria-label','Atlas biblique — fenêtre d’étude');
   const bar=doc.createElement('header');bar.className='jwsd-atlas-float-header';
   const button=(label,cls,icon,click)=>{
@@ -63,21 +63,21 @@ function jwsdCreateAtlasFloat(plugin,state,initialRect){
   }
   pointer(drag,'move');pointer(titleBlock,'move');pointer(resize,'resize');pointer(resizeLeft,'resize-left');
   bar.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();plugin._uxCloseAtlasFloat()}});
-  const onResize=()=>paint();win.addEventListener('resize',onResize);
+  const onResize=()=>paint();win.addEventListener('resize',onResize);win.visualViewport?.addEventListener('resize',onResize);
   try{
     native=plugin._uxCreateNativeAtlas(body,state,next=>{plugin._uxFloatState=next});
     plugin._uxMount(body,'atlas-biblique');
     observer={outer:{disconnect(){}},inner:null,resize:null,shadow:null,frame:null};
     plugin._uxWatchShadow(body,observer);
     paint();
-  }catch(error){native?.dispose();if(observer)plugin._uxDisconnect(body,observer);win.removeEventListener('resize',onResize);el.remove();throw error}
+  }catch(error){native?.dispose();if(observer)plugin._uxDisconnect(body,observer);win.removeEventListener('resize',onResize);win.visualViewport?.removeEventListener('resize',onResize);el.remove();throw error}
   return {
     el,body,getState:()=>native.getState(),getRect:()=>({...rect}),
     show(){if(minimized){minimized=false;paint()}},
     navigate(next){native.navigate(next)},navigateKey(key){native.navigateKey(key)},
     close(){
       if(closed)return;closed=true;const restore=el.contains(doc.activeElement);
-      win.removeEventListener('resize',onResize);plugin._uxDisconnect(body,observer);plugin._uxClear(body);
+      win.removeEventListener('resize',onResize);win.visualViewport?.removeEventListener('resize',onResize);plugin._uxDisconnect(body,observer);plugin._uxClear(body);
       native.dispose();el.remove();
       if(restore&&previous?.isConnected)previous.focus({preventScroll:true});
     }
