@@ -80,4 +80,4 @@ def patch_map_render(bundle: bytes) -> bytes:
          '["natural-relief","Fond physique",Q?"Relief général, hydrographie et paysages":"Sans routes modernes",Nh],["light-map","Repérage actuel",Q?"Noms géographiques et repères contemporains":"Fond CartoDB actuel",kA]')
     once('I.jsx("legend",{className:"text-sm font-semibold text-[var(--color-ink)]",children:"Fond de carte"}),I.jsx("div",{role:"radiogroup","aria-label":"Fond de carte",className:"mt-2 grid grid-cols-2 gap-2"',
          'I.jsx("legend",{className:"text-sm font-semibold text-[var(--color-ink)]",children:"Fond de carte"}),I.jsx("p",{className:"jwsd-map-source-note",children:"Géographie actuelle : le relief et les rivages ne constituent pas une reconstitution de l’époque biblique."}),I.jsx("div",{role:"radiogroup","aria-label":"Fond de carte",className:"mt-2 grid grid-cols-2 gap-2"')
-    return (s+'\\n'+MAP_RENDER_HELPER+'\\n').encode()
+    return (s+'\n'+MAP_RENDER_HELPER+'\n').encode()
