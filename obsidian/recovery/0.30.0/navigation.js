@@ -144,6 +144,7 @@
     }
     _uxActivate(root,id) {
       const action=shortcuts.find(item=>item.id===id);
+      if(atlasShadow(root)?.querySelector('[role="dialog"][aria-modal="true"]')) return false;
       const target=action && nativeControl(root,action);
       if (!target || target.disabled) {
         new Notice('Commande indisponible dans cette vue.'); return false;
@@ -165,6 +166,8 @@
         button.disabled=!native || Boolean(native.disabled);
         if(['timeline','map','search'].includes(action.id) && button.disabled) ready=false;
         if(action.id==='moment') momentReady=!button.disabled;
+        // Context-only actions disappear when their native target is not relevant.
+        if(action.id==='layers') button.hidden=!native;
         // A modal must own keyboard focus; avoid invoking other views behind it.
         if(dialog) button.disabled=true;
         if(action.tab) button.setAttribute('aria-pressed',String(native?.getAttribute('aria-pressed')==='true'));
