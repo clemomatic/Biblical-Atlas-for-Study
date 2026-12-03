@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Stage 1: exact stable recovery, reference fixes, and optional native study/atlas navigation."""
+from pathlib import Path
+import base64, hashlib, json, subprocess, sys, tempfile, zipfile
+ROOT = Path(__file__).resolve().parent
+VERSION = '0.30.0-alpha.1'
+PREFIX = 'atlas-biblique/'
+MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
+SUMS = PREFIX+'SHA256SUMS.txt'
+EXPECTED = 'd8fea56c79809c6f39368d89c17adab785bf7a7f2c47803e54a81b0b2bb0fb6b'
+sha = lambda b: hashlib.sha256(b).hexdigest()
+out = Path(sys.argv[1]) if len(sys.argv)>1 else ROOT / ('JW-Study-Desk-'+VERSION+'.zip')
+with tempfile.TemporaryDirectory() as d:
+    d = Path(d)
+    parts = sorted((ROOT.parent/'0.22.9/zip-b64').glob('part-*.b64'))
+    assert [p.name for p in parts] == [f'part-{i:02}.b64' for i in range(1,31)]
+    original = d/'original.zip'
+    original.write_bytes(base64.b64decode(''.join(p.read_text().strip() for p in parts), validate=True))
+    assert sha(original.read_bytes()) == EXPECTED, 'Original archive checksum mismatch'
+    stable = d/'stable.zip'
+    subprocess.run([sys.executable, str(ROOT.parent/'0.22.10/patch_references.py'), str(original), str(stable)], check=True)
+    with zipfile.ZipFile(stable) as z:
+        assert z.testzip() is None
+        files = {i.filename:z.read(i.filename) for i in z.infolist()}
+    before = files.copy()
+    manifest = json.loads(files[MANIFEST])
+    assert manifest['id'] == 'atlas-biblique' and manifest['version'] == '0.22.10'
+    assert b'module.exports=EN;' in files[MAIN][-100:], 'Unexpected plugin entry point'
+    assert b'JwsdExplorerPlugin' not in files[MAIN] and b'jwsd-wol-explorer-023' not in files[MAIN]
+    # The beta overlay is never loaded or copied. Existing explorer-023.json is not accessed.
+    assert b'openAtlas' in files[MAIN] and b'openBibleLab' in files[MAIN]
+    assert b'bible-lab-sidebar' in files[MAIN], 'Study view ID needs revalidation'
+    files[MAIN] += b'\n\n'+(ROOT/'navigation.js').read_bytes()+b'\n'
+    files[CSS] += b'\n\n'+(ROOT/'navigation.css').read_bytes()+b'\n'
+    manifest['version'] = VERSION
+    files[MANIFEST] = (json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode()
+    if SUMS in files:
+        rows=[]
+        for line in files[SUMS].decode().splitlines():
+            p=line.split(maxsplit=1)
+            if len(p)==2:
+                name=p[1].strip().lstrip('*')
+                key=name if name in files else PREFIX+name
+                if key in files and key!=SUMS:
+                    line=sha(files[key])+(' *' if p[1].startswith('*') else '  ')+name
+            rows.append(line)
+        files[SUMS]=('\n'.join(rows)+'\n').encode()
+    assert files[MAIN].startswith(before[MAIN])
+    assert files[CSS].startswith(before[CSS])
+    assert {k for k in files if files[k]!=before[k]} <= {MAIN,CSS,MANIFEST,SUMS}
+    assert set(files) == set(before)
+    bundle = d/'main.js'
+    bundle.write_bytes(files[MAIN])
+    subprocess.run(['node','--check',str(bundle)],check=True)
+    out.parent.mkdir(parents=True,exist_ok=True)
+    with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+        for name,data in files.items(): z.writestr(name,data)
+    with zipfile.ZipFile(out) as z:
+        assert z.testzip() is None
+        assert json.loads(z.read(MANIFEST))['version']==VERSION
+    print('Built', out, sha(out.read_bytes()))
