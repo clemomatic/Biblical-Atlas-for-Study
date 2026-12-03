@@ -6,8 +6,25 @@
   if (typeof StablePlugin !== 'function') throw new Error('JWSD: base stable absente');
   const STUDY = 'bible-lab-sidebar', ATLAS = 'atlas-biblique';
   // This stylesheet lives inside the Atlas shadow DOM.
-  const ATLAS_STYLE = "\n/* Scoped to the actual Atlas shadow root, never the Obsidian vault. */\n:host([data-jwsd-atlas-ux]) .atlas-vault-toolbar {\n  padding: 6px 10px; gap: 8px; flex-wrap: wrap;\n  background: var(--color-paper); border-bottom: 1px solid var(--color-stone);\n}\n:host([data-jwsd-atlas-ux]) .atlas-vault-context { gap: 7px; flex: 1 1 140px; min-width: 0; }\n:host([data-jwsd-atlas-ux]) .atlas-vault-monogram { width: 30px; height: 30px; border-radius: 6px; }\n:host([data-jwsd-atlas-ux]) .atlas-vault-context p { margin: 0; font-size: 12px; }\n:host([data-jwsd-atlas-ux]) .atlas-vault-toolbar .atlas-vault-actions { flex: 0 1 auto; gap: 4px; flex-wrap: wrap; }\n:host([data-jwsd-atlas-ux]) .atlas-vault-toolbar .atlas-vault-button { min-height: 32px; padding: 4px 8px; font-size: 12px; }\n:host([data-jwsd-atlas-ux]) .atlas-plugin-workspace nav[aria-label=\"Vue principale\"] { margin-left: 8px; padding: 2px; }\n:host([data-jwsd-atlas-ux]) .atlas-plugin-workspace nav[aria-label=\"Vue principale\"] button { padding-inline: 9px; min-height: 32px; }\n:host([data-jwsd-atlas-ux]) .atlas-plugin-workspace header:has(> nav[aria-label=\"Vue principale\"]) { height: 48px; }\n:host([data-jwsd-atlas-ux]) .atlas-plugin-workspace header:has(> nav[aria-label=\"Vue principale\"]) h1 + p { display: none; }\n:host([data-jwsd-atlas-ux]) .atlas-plugin-workspace header:has(> nav[aria-label=\"Vue principale\"]) button[aria-label=\"Ouvrir la recherche globale\"] { width: clamp(36px, 22cqw, 230px); height: 34px; min-width: 36px; }\n:host([data-jwsd-atlas-ux]) .atlas-age-probe { padding: 4px 10px; }\n:host([data-jwsd-atlas-ux]) .atlas-age-bar button { min-height: 30px; padding: 4px 7px; }\n:host([data-jwsd-atlas-ux]) .atlas-selection-bar { padding: 3px 8px; gap: 6px; flex-wrap: wrap; }\n:host([data-jwsd-atlas-ux]) .atlas-selection-bar button { min-height: 32px; padding: 4px 7px; }\n:host([data-jwsd-atlas-ux]) .atlas-plugin-shell button:focus-visible { outline: 2px solid var(--interactive-accent, var(--color-primary)); outline-offset: -2px; }\n:host([data-jwsd-atlas-focus]) .atlas-vault-toolbar,\n:host([data-jwsd-atlas-focus]) .atlas-age-probe,\n:host([data-jwsd-atlas-focus]) .atlas-selection-bar { display:none !important; }\n@container atlas (max-width: 560px) {\n  :host([data-jwsd-atlas-ux]) .atlas-vault-toolbar .atlas-vault-actions { flex:1 1 100%; }\n  :host([data-jwsd-atlas-ux]) .atlas-vault-context { flex:1 1 100%; }\n  :host([data-jwsd-atlas-ux]) .atlas-plugin-workspace header:has(> nav[aria-label=\"Vue principale\"]) button[aria-label=\"Ouvrir la recherche globale\"] { width:36px; padding:6px; }\n  :host([data-jwsd-atlas-ux]) .atlas-plugin-workspace header:has(> nav[aria-label=\"Vue principale\"]) button[aria-label=\"Ouvrir la recherche globale\"] span { display:none; }\n  :host([data-jwsd-atlas-ux]) .atlas-age-grid { grid-template-columns: minmax(0,1fr); }\n  :host([data-jwsd-atlas-ux]) .atlas-selection-bar > div { flex-wrap:wrap; }\n}\n";
+  const ATLAS_STYLE = "\n/* Scoped to the actual Atlas shadow root, never the Obsidian vault. */\n:host([data-jwsd-atlas-ux]) .atlas-vault-toolbar {\n  padding: 6px 10px; gap: 8px; flex-wrap: wrap;\n  background: var(--color-paper); border-bottom: 1px solid var(--color-stone);\n}\n:host([data-jwsd-atlas-ux]) .atlas-vault-context { gap: 7px; flex: 1 1 140px; min-width: 0; }\n:host([data-jwsd-atlas-ux]) .atlas-vault-monogram { width: 30px; height: 30px; border-radius: 6px; }\n:host([data-jwsd-atlas-ux]) .atlas-vault-context p { margin: 0; font-size: 12px; }\n:host([data-jwsd-atlas-ux]) .atlas-vault-toolbar .atlas-vault-actions { flex: 0 1 auto; gap: 4px; flex-wrap: wrap; }\n:host([data-jwsd-atlas-ux]) .atlas-vault-toolbar .atlas-vault-button { min-height: 32px; padding: 4px 8px; font-size: 12px; }\n:host([data-jwsd-atlas-ux]) .atlas-plugin-workspace nav[aria-label=\"Vue principale\"] { margin-left: 8px; padding: 2px; }\n:host([data-jwsd-atlas-ux]) .atlas-plugin-workspace nav[aria-label=\"Vue principale\"] button { padding-inline: 9px; min-height: 32px; }\n:host([data-jwsd-atlas-ux]) .atlas-plugin-workspace header:has(> nav[aria-label=\"Vue principale\"]) { height: 48px; }\n:host([data-jwsd-atlas-ux]) .atlas-plugin-workspace header:has(> nav[aria-label=\"Vue principale\"]) h1 + p { display: none; }\n:host([data-jwsd-atlas-ux]) .atlas-plugin-workspace header:has(> nav[aria-label=\"Vue principale\"]) button[aria-label=\"Ouvrir la recherche globale\"] { width: clamp(36px, 22cqw, 230px); height: 34px; min-width: 36px; }\n:host([data-jwsd-atlas-ux]) .atlas-age-probe { padding: 4px 10px; }\n:host([data-jwsd-atlas-ux]) .atlas-age-bar button { min-height: 30px; padding: 4px 7px; }\n:host([data-jwsd-atlas-ux]) .atlas-selection-bar { padding: 3px 8px; gap: 6px; flex-wrap: wrap; }\n:host([data-jwsd-atlas-ux]) .atlas-selection-bar button { min-height: 32px; padding: 4px 7px; }\n:host([data-jwsd-atlas-ux]) .atlas-plugin-shell button:focus-visible { outline: 2px solid var(--interactive-accent, var(--color-primary)); outline-offset: -2px; }\n:host([data-jwsd-atlas-focus]) .atlas-vault-toolbar,\n:host([data-jwsd-atlas-focus]) .atlas-age-probe,\n:host([data-jwsd-atlas-focus]) .atlas-selection-bar { display:none !important; }\n@container atlas (max-width: 560px) {\n  :host([data-jwsd-atlas-ux]) .atlas-vault-toolbar .atlas-vault-actions { flex:1 1 100%; }\n  :host([data-jwsd-atlas-ux]) .atlas-vault-context { flex:1 1 100%; }\n  :host([data-jwsd-atlas-ux]) .atlas-plugin-workspace header:has(> nav[aria-label=\"Vue principale\"]) button[aria-label=\"Ouvrir la recherche globale\"] { width:36px; padding:6px; }\n  :host([data-jwsd-atlas-ux]) .atlas-plugin-workspace header:has(> nav[aria-label=\"Vue principale\"]) button[aria-label=\"Ouvrir la recherche globale\"] span { display:none; }\n  :host([data-jwsd-atlas-ux]) .atlas-age-grid { grid-template-columns: minmax(0,1fr); }\n  :host([data-jwsd-atlas-ux]) .atlas-selection-bar > div { flex-wrap:wrap; }\n}\n\n/* Alpha 3: prioritize the existing consultation controls, without duplicating React state. */\n:host([data-jwsd-atlas-ux]) [data-testid=\"timeline-view\"] button[aria-label=\"À ce moment-là\"] {\n  background:var(--color-primary-soft); color:var(--color-primary-dark); border:1px solid var(--color-stone);\n}\n:host([data-jwsd-atlas-ux]) [data-testid=\"timeline-view\"] button[aria-label=\"À ce moment-là\"] span { display:inline; white-space:normal; }\n:host([data-jwsd-atlas-ux]) [data-testid=\"detail-panel\"] [role=\"tablist\"] { padding:4px; gap:3px; }\n:host([data-jwsd-atlas-ux]) [data-testid=\"detail-panel\"] [role=\"tab\"] { min-height:36px; }\n:host([data-jwsd-atlas-ux]) [data-testid=\"detail-panel\"] [role=\"tabpanel\"] { padding:14px; }\n:host([data-jwsd-atlas-ux]) [data-testid=\"detail-panel\"] > div:last-child { padding:8px; }\n@container atlas (min-width:1024px) {\n  :host([data-jwsd-atlas-ux]) [data-testid=\"detail-panel\"] { width:clamp(310px,32cqw,430px); }\n}\n@container atlas (max-width:560px) {\n  :host([data-jwsd-atlas-ux]) [data-testid=\"timeline-view\"] > div:first-child { flex-wrap:wrap; gap:4px; }\n  :host([data-jwsd-atlas-ux]) [data-testid=\"timeline-view\"] button[aria-label=\"À ce moment-là\"] { min-height:32px; font-size:11px; }\n}\n";
   const focusStates = new WeakMap();
+  // The original controls remain the only source of truth. No new historical data or view state.
+  const shortcuts = [
+    {id:'timeline',label:'Frise',icon:'clock',tab:'Frise'},
+    {id:'map',label:'Carte',icon:'map',tab:'Carte'},
+    {id:'search',label:'Rechercher',icon:'search',selector:'button[aria-label="Ouvrir la recherche globale"]'},
+    {id:'moment',label:'À ce moment-là',icon:'calendar-range',selector:'[data-testid="timeline-view"] button[aria-label="À ce moment-là"]'}
+  ];
+  const atlasShadow = root => root.querySelector('.atlas-obsidian-surface')?.shadowRoot;
+  function nativeControl(root, action) {
+    const shadow = atlasShadow(root);
+    if (!shadow) return null;
+    if (action.tab) {
+      return Array.from(shadow.querySelectorAll('nav[aria-label="Vue principale"] button'))
+        .find(button => button.textContent.trim() === action.tab) || null;
+    }
+    return shadow.querySelector(action.selector);
+  }
   class StudyDeskUX extends StablePlugin {
     async onload() {
       await super.onload();
@@ -64,10 +81,31 @@
           paint();
         });
         nav.append(focus);
+        const tools = doc.createElement('div');
+        tools.className = 'jwsd-ux-shortcuts';
+        tools.setAttribute('role','group');
+        tools.setAttribute('aria-label','Navigation rapide de l’Atlas');
+        for (const action of shortcuts) {
+          const button = doc.createElement('button');
+          button.type = 'button';
+          button.className = 'jwsd-ux-shortcut';
+          button.setAttribute('data-jwsd-action', action.id);
+          const glyph = doc.createElement('span');
+          glyph.setAttribute('aria-hidden','true');
+          setIcon(glyph,action.icon);
+          const title = doc.createElement('span');
+          title.textContent = action.label;
+          button.append(glyph,title);
+          if(action.id==='moment') button.title='Explorer la période visible de la frise';
+          button.addEventListener('click', () => this._uxActivate(root,action.id));
+          tools.append(button);
+        }
+        nav.append(tools);
       }
       root.classList.add('jwsd-ux-root');
       if (kind === ATLAS) root.classList.add('jwsd-ux-atlas');
       root.prepend(nav);
+      if (kind === ATLAS) this._uxRefresh(root);
     }
     _uxAtlas(root) {
       const host = root.querySelector('.atlas-obsidian-surface');
@@ -82,6 +120,51 @@
       host.setAttribute('data-jwsd-atlas-ux', '');
       host.toggleAttribute('data-jwsd-atlas-focus', focusStates.get(root) === true);
     }
+    _uxActivate(root,id) {
+      const action=shortcuts.find(item=>item.id===id);
+      const target=action && nativeControl(root,action);
+      if (!target || target.disabled) {
+        new Notice('Commande indisponible dans cette vue.'); return false;
+      }
+      target.click();
+      return true;
+    }
+    _uxRefresh(root) {
+      const nav = root.querySelector(':scope > .jwsd-ux-nav');
+      const tools = nav?.querySelector('.jwsd-ux-shortcuts');
+      if(!tools) return;
+      for(const action of shortcuts) {
+        const button=tools.querySelector('[data-jwsd-action="'+action.id+'"]');
+        if(!button)continue;
+        const native=nativeControl(root,action);
+        button.disabled=!native || native.disabled;
+        if(action.tab) button.setAttribute('aria-pressed',String(native?.getAttribute('aria-pressed')==='true'));
+      }
+    }
+    _uxWatchShadow(root, entry) {
+      const shadow=atlasShadow(root);
+      if(entry.shadow===shadow) return;
+      entry.inner?.disconnect();
+      entry.shadow=shadow;
+      entry.inner=null;
+      if(!shadow) return;
+      const win=root.ownerDocument.defaultView;
+      const refresh=()=>{
+        if(entry.frame!=null) return;
+        entry.frame=win.requestAnimationFrame(()=>{
+          entry.frame=null;
+          if(root.isConnected) this._uxRefresh(root);
+        });
+      };
+      entry.inner=new win.MutationObserver(refresh);
+      entry.inner.observe(shadow,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-pressed','disabled']});
+      this._uxRefresh(root);
+    }
+    _uxDisconnect(root,entry) {
+      entry.outer.disconnect();
+      entry.inner?.disconnect();
+      if(entry.frame!=null) root.ownerDocument.defaultView?.cancelAnimationFrame(entry.frame);
+    }
     _uxSync() {
       if (!this._uxRoots) return;
       const ws = this.app.workspace, next = new Map();
@@ -95,18 +178,23 @@
             if (!this._uxRoots.has(root)) {
               const Observer = root.ownerDocument.defaultView?.MutationObserver;
               if (Observer) {
-                const observer = new Observer(() => {
-                  if (root.isConnected && root.firstElementChild) this._uxMount(root, kind);
+                const entry={outer:null,inner:null,shadow:null,frame:null};
+                entry.outer = new Observer(() => {
+                  if (root.isConnected && root.firstElementChild) {
+                    this._uxMount(root, kind);
+                    if(kind===ATLAS) this._uxWatchShadow(root,entry);
+                  }
                 });
-                observer.observe(root, {childList:true});
-                this._uxRoots.set(root, observer);
+                entry.outer.observe(root, {childList:true});
+                this._uxRoots.set(root, entry);
               }
             }
+            if(kind===ATLAS && this._uxRoots.has(root)) this._uxWatchShadow(root,this._uxRoots.get(root));
           } catch(error) { console.warn('JWSD navigation facultative', error); }
         }
       }
-      for (const [root, observer] of this._uxRoots) {
-        if (!next.has(root)) { observer.disconnect(); this._uxRoots.delete(root); this._uxClear(root); }
+      for (const [root, entry] of this._uxRoots) {
+        if (!next.has(root)) { this._uxDisconnect(root,entry); this._uxRoots.delete(root); this._uxClear(root); }
       }
     }
     _uxClear(root) {
@@ -119,7 +207,7 @@
       root.classList.remove('jwsd-ux-root', 'jwsd-ux-atlas');
     }
     onunload() {
-      for (const [root, observer] of this._uxRoots || []) { observer.disconnect(); this._uxClear(root); }
+      for (const [root, entry] of this._uxRoots || []) { this._uxDisconnect(root,entry); this._uxClear(root); }
       this._uxRoots?.clear();
       return super.onunload?.();
     }
