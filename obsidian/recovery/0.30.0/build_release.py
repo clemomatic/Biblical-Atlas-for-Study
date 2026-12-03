@@ -13,12 +13,13 @@ from patch_timeline_discovery import patch_timeline_discovery, DISCOVERY_HELPER
 from patch_timeline_collision import patch_timeline_collision, COLLISION_HELPER
 from patch_map_render import patch_map_render, MAP_RENDER_HELPER
 from patch_terrain import patch_terrain, TERRAIN_HELPER
+from patch_map_discovery import patch_map_discovery, MAP_DISCOVERY_HELPER
 from patch_interactions import patch_interactions, YEAR_HELPER
 from patch_context import patch_context, CONTEXT_HELPER
 from patch_speaker import patch_speaker, SPEAKER_HELPER, SPEAKER_CSS
 ROOT = Path(__file__).resolve().parent
 speaker_only = '--speaker-only' in sys.argv
-VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.19'
+VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.20'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
@@ -52,7 +53,7 @@ with tempfile.TemporaryDirectory() as d:
     # These are the recovered 0.22.9 entry points, not assumptions from the older TS tree.
     for marker in ('biblelab-side-header','biblelab-focus-nav','biblelab-scroller','openStudyDesk','openDeskPanel','openVisualLibrary','openTalkStudio','setTab','renderWol'):
         assert marker.encode() in files[MAIN], 'Study module marker missing: '+marker
-    patched_main = patch_speaker(files[MAIN] if speaker_only else patch_terrain(patch_map_render(patch_timeline_collision(patch_timeline_discovery(patch_timeline_composition(patch_timeline_typography(patch_timeline_objects(patch_timeline_theme(patch_consultation(patch_context(patch_interactions(patch_atlas(patch_study(files[MAIN]))))))))))))))
+    patched_main = patch_speaker(files[MAIN] if speaker_only else patch_map_discovery(patch_terrain(patch_map_render(patch_timeline_collision(patch_timeline_discovery(patch_timeline_composition(patch_timeline_typography(patch_timeline_objects(patch_timeline_theme(patch_consultation(patch_context(patch_interactions(patch_atlas(patch_study(files[MAIN])))))))))))))))
     assert patched_main != before[MAIN]
     files[MAIN] = patched_main
     files[CSS] += SPEAKER_CSS.encode()
@@ -199,6 +200,34 @@ assert.throws(()=>jwsdTerrainShade(new Uint8Array(2),16,16,12,1650));
 console.log('Terrain: Terrarium decoding, negative elevation, flat surface, slope illumination and raster validation passed');
 """)
     subprocess.run(['node',str(terrain_test)],check=True)
+    map_discovery_test = d/'map-discovery-test.cjs'
+    map_discovery_test.write_text(MAP_DISCOVERY_HELPER + """
+const assert=require('node:assert/strict');
+const place=(id,x,y,level='local')=>({id,name:id,coordinates:[x,y],mapLabelLevel:level});
+const major=place('major',10,10,'major'),regional=place('regional',11,10,'regional'),selected=place('selected',12,10),event=place('event',13,10),route=place('route',14,10),routeCoord=place('route-coord',15,10),a=place('a',16,10),b=place('b',17,10),far=place('far',100,10);
+const input=[major,regional,selected,event,route,routeCoord,a,b,far,b];
+const context={associatedLocationIds:['event']},itinerary={points:[{placeId:'route'},{coordinates:routeCoord.coordinates}]};
+const project=coords=>({x:coords[0],y:coords[1]});
+const protectedAt=zoom=>p=>jwsdMapProtected(p,zoom,selected,context,itinerary,'',false);
+const snapshot=JSON.stringify(input);
+for(const zoom of [2,4,6,9,15,19]){
+ const result=jwsdMapGroups(input,project,zoom,protectedAt(zoom));
+ const names=result.anchors.map(p=>p.id);
+ for(const id of ['major','selected','event','route','route-coord'])assert.ok(names.includes(id),id+' hidden at '+zoom);
+ if(zoom>=6)assert.ok(names.includes('regional'));
+ assert.equal(new Set([...names,...result.clusters.flatMap(g=>g.places.map(p=>p.id))]).size,9);
+ assert.equal(names.length+result.clusters.reduce((sum,g)=>sum+g.places.length,0),9);
+ assert.ok(result.clusters.every(g=>g.places.every(p=>!protectedAt(zoom)(p))));
+}
+const zoomed=jwsdMapGroups(input,c=>({x:c[0]*100,y:c[1]*100}),12,protectedAt(12));
+assert.equal(zoomed.clusters.length,0);
+for(const [query,editing] of [['Jérusalem',false],['',true]]){
+ assert.equal(jwsdMapGroups(input,project,3,p=>jwsdMapProtected(p,3,null,null,null,query,editing)).clusters.length,0);
+}
+assert.equal(JSON.stringify(input),snapshot);
+console.log('Map discovery: major locations protected at all scales, regional anchors, route and event context, deduplication and search/editing passed');
+""")
+    subprocess.run(['node',str(map_discovery_test)],check=True)
     bundle = d/'main.js'
     bundle.write_bytes(files[MAIN])
     subprocess.run(['node','--check',str(bundle)],check=True)
