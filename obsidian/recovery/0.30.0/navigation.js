@@ -159,7 +159,7 @@
         const button=tools.querySelector('[data-jwsd-action="'+action.id+'"]');
         if(!button){ready=false;continue;}
         const native=nativeControl(root,action);
-        button.disabled=!native || native.disabled;
+        button.disabled=!native || Boolean(native.disabled);
         if(['timeline','map','search'].includes(action.id) && button.disabled) ready=false;
         if(action.tab) button.setAttribute('aria-pressed',String(native?.getAttribute('aria-pressed')==='true'));
       }
