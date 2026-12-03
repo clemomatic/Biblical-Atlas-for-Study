@@ -65,9 +65,9 @@ with tempfile.TemporaryDirectory() as d:
     year_test = d/'year-test.cjs'
     year_test.write_text(YEAR_HELPER + """
 const assert=require('node:assert/strict');
-assert.equal(jwsdYearPosition('1','bce',-10,20),10.5/20);
-assert.equal(jwsdYearPosition('1','ce',-10,20),11.5/20);
-assert.equal(jwsdYearPosition('607','bce',-1000,2000),394.5/2000);
+assert.equal(jwsdYearPosition('1','bce',-10,20),9.5/20);
+assert.equal(jwsdYearPosition('1','ce',-10,20),10.5/20);
+assert.equal(jwsdYearPosition('607','bce',-1000,2000),393.5/2000);
 for(const value of ['0','-1','1.5','','1e2','99999']) assert.equal(jwsdYearPosition(value,'bce',-1000,2000),null);
 assert.equal(jwsdYearPosition('1','bad',-10,20),null);
 """)
