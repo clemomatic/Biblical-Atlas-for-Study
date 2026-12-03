@@ -1,0 +1,22 @@
+name: JW Study Desk 0.30 alpha - stable recovery
+on:
+  push:
+    branches: [feat/jwsd-0.30-ux-rebuild]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check obsidian/recovery/0.30.0/navigation.js
+      - run: python3 obsidian/recovery/0.30.0/build_release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JW-Study-Desk-0.30.0-alpha.1
+          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.1.zip
+          if-no-files-found: error
