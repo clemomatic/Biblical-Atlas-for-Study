@@ -46,13 +46,14 @@ function jwsdMapTrialLayout(map,markers,places,clusters,zoom,context,force){
     if(!root)continue;
     const p=map.latLngToContainerPoint(place.coordinates),x=p.x,y=p.y;
     const label=root.querySelector(".map-label");
+    root.querySelector(".jwsd-map-label-leader")?.remove();
     if(label){label.style.removeProperty("--jwsd-label-x");label.style.removeProperty("--jwsd-label-y");label.removeAttribute("data-jwsd-position");label.removeAttribute("data-jwsd-offset");}
     if(x<-16||y<-16||x>size.x+16||y>size.y+16)continue;
     obstacles.push({left:x-12,right:x+12,top:y-12,bottom:y+12});
     if(!label)continue;
     const level=place.mapLabelLevel||"local",priority=context(place)?100:level==="major"?80:level==="regional"?60:level==="study"?40:20;
     const width=label.offsetWidth||Math.min(180,Math.max(24,place.name.length*7)),height=label.offsetHeight||15;
-    items.push({id:place.id,x,y,width:width+4,height:height+3,priority,required:context(place)||level==="major"||force,label});
+    items.push({id:place.id,x,y,width:width+4,height:height+3,priority,required:context(place)||level==="major"||force,label,root});
   }
   for(const group of clusters){
     const p=map.latLngToContainerPoint(group.coordinates),dx=group.displayOffset?.dx||0,dy=group.displayOffset?.dy||0;
@@ -67,6 +68,12 @@ function jwsdMapTrialLayout(map,markers,places,clusters,zoom,context,force){
       item.label.style.setProperty("--jwsd-label-x",placement.dx+"px");
       item.label.style.setProperty("--jwsd-label-y",placement.dy+"px");
       if(item.required)item.label.dataset.jwsdRequired="true";
+      if(placement.pos.startsWith("offset-")){
+        const line=document.createElement("span");line.className="jwsd-map-label-leader";line.setAttribute("aria-hidden","true");
+        const distance=Math.hypot(placement.dx,placement.dy),angle=Math.atan2(placement.dy,placement.dx);
+        line.style.width=Math.max(0,distance-12)+"px";line.style.transform="rotate("+angle+"rad) translateX(12px)";
+        item.root.querySelector(".jwsd-map-symbol-host")?.prepend(line);
+      }
     }
   }
 }
@@ -85,10 +92,4 @@ def patch_map_trial(bundle: bytes) -> bytes:
     # Recalculate on actual Leaflet pan and resize without rebuilding markers.
     once('jwsdMapLayoutLabels(jwsdMap,Z.current,jwsdGroups.anchors,jwsdGroups.clusters,be,place=>jwsdMapContextPlace(place,a,i,n),!!we||!!y)},[t,a,i,n,o,p,be,d,y,l])',
          'const jwsdRelayout=()=>jwsdMapTrialLayout(jwsdMap,Z.current,jwsdGroups.anchors,jwsdGroups.clusters,be,place=>jwsdMapContextPlace(place,a,i,n),!!we||!!y);jwsdRelayout();jwsdMap?.on("moveend resize",jwsdRelayout);return()=>jwsdMap?.off("moveend resize",jwsdRelayout)},[t,a,i,n,o,p,be,d,y,l])')
-    # Lower relief prominence and preserve neutral highlights in dark UI.
-    once('Math.min(104,-delta*150)','Math.min(72,-delta*110)')
-    once('Math.min(72,delta*190)','Math.min(50,delta*135)')
-    # Make the actual hillshade pane targetable, without filtering routes/markers.
-    once('minZoom:7,pane:"tilePane",attribution:',
-         'minZoom:7,pane:"tilePane",className:"jwsd-terrain-tile-layer",attribution:')
     return (s+'\n'+MAP_TRIAL_HELPER+'\n').encode()
