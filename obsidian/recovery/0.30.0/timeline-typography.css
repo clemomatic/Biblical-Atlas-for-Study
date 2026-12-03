@@ -1,0 +1,47 @@
+/* Alpha 15.1 — editorial typography. Names and titles are primary; metadata is secondary. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] {
+  --tl-font:var(--font-interface,system-ui,sans-serif);
+  font-family:var(--tl-font);
+  font-variant-numeric:tabular-nums;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-glyph {
+  display:block;width:14px;height:14px;min-width:14px;flex:none;color:var(--color-ink-soft);
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane-heading {
+  gap:8px;min-height:32px;padding:4px 10px;letter-spacing:0;border-radius:0 6px 6px 0;
+  background:var(--color-paper)!important;box-shadow:none!important;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane-heading .jwsd-tl-glyph {width:17px;height:17px;min-width:17px;color:var(--tl-accent)!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane-heading .jwsd-tl-lane-name {
+  font-size:14px;font-weight:700;letter-spacing:-.015em;line-height:1.3;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane-heading > span:not(.jwsd-tl-lane-name) {font-size:10px;font-weight:450;color:var(--color-ink-muted)!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-point-label,
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-period-label,
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-testid="biographical-label"] {
+  font-family:var(--tl-font);font-size:12px;line-height:1.25;letter-spacing:0;
+  gap:5px;min-width:0;box-sizing:border-box;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-point-label > span:not(.jwsd-tl-date),
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-period-label > span:not(.jwsd-tl-date) {
+  font-size:12px;font-weight:600;line-height:1.25;text-shadow:none!important;
+  min-width:0;flex:0 1 auto;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-testid="biographical-label"] {
+  display:flex;align-items:center;padding-inline:5px;box-shadow:none!important;
+  border-radius:0 3px 3px 0;gap:5px;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-person-name {
+  font-size:13px;font-weight:700;min-width:0;flex:0 1 auto;letter-spacing:-.015em;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-date {
+  color:var(--color-ink-muted)!important;font-size:10px!important;font-weight:450!important;
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  min-width:0;max-width:38%;flex:0 3 auto;padding-inline-start:5px;
+  border-inline-start:1px solid var(--color-stone-light);line-height:1.2;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-state="selected"] :is(.jwsd-tl-person-name,.jwsd-timeline-point-label > span:not(.jwsd-tl-date),.jwsd-timeline-period-label > span:not(.jwsd-tl-date)) {font-weight:750!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-state="selected"] .jwsd-tl-glyph {color:var(--tl-selection);}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [aria-label="Règle chronologique"] span {font-size:12px;font-weight:700;letter-spacing:.015em;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [aria-label="Ères historiques"] span[class*="font-serif"] {font-family:var(--tl-font);font-weight:700;font-size:15px;letter-spacing:-.02em;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-object-legend {font-family:var(--tl-font);}
