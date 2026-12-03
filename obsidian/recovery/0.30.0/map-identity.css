@@ -1,0 +1,37 @@
+/* Alpha 21 — small geographic pictograms; labels never move the actual marker. */
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host {
+  width:24px;height:24px;display:grid;place-items:center;position:relative;
+  --jwsd-map-symbol-size:18px;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host[data-level="major"],
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host[data-selected="true"] {--jwsd-map-symbol-size:22px;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol {
+  display:grid;place-items:center;box-sizing:border-box;width:var(--jwsd-map-symbol-size);height:var(--jwsd-map-symbol-size);
+  color:var(--jwsd-map-symbol-color,#405871);background:#faf9f6;
+  border:1px solid currentColor;border-radius:6px;box-shadow:0 1px 3px #17203330;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol svg {width:75%;height:75%;display:block;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host:is([data-kind="river"],[data-kind="water"],[data-kind="spring"]) .jwsd-map-symbol {border-radius:50%;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host:is([data-precision="approximate"],[data-precision="representative"]) .jwsd-map-symbol {border:1.5px dashed currentColor;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host[data-selected="true"] .jwsd-map-symbol {outline:2px solid #28638e;outline-offset:2px;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .map-label-host:focus-visible {outline:2px solid #28638e;outline-offset:2px;border-radius:5px;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host .map-label {
+  pointer-events:none;top:27px;left:50%;transform:translateX(-50%);
+  font-family:var(--jwsd-font);font-weight:550;line-height:1.2;font-size:11px;
+  max-width:180px;white-space:normal;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host .map-label--major {font-size:14px;font-weight:750;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host .map-label--regional {font-size:12px;font-weight:650;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host .map-label--natural {font-style:italic;font-weight:550;color:#315b69;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host[data-selected="true"] .map-label {font-weight:750;color:#184b70;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .map-label[data-jwsd-position="above"] {top:auto;bottom:27px;left:50%;transform:translateX(-50%);}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .map-label[data-jwsd-position="right"] {top:50%;left:27px;transform:translateY(-50%);text-align:left;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .map-label[data-jwsd-position="left"] {top:50%;left:auto;right:27px;transform:translateY(-50%);text-align:right;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .map-label[data-jwsd-position="hidden"] {visibility:hidden;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .map-label-host:is(:hover,:focus-visible) .map-label[data-jwsd-position="hidden"] {visibility:visible;}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu .jwsd-map-symbol-key {margin:8px 0 12px;color:var(--jwsd-muted);font-size:11px;}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu .jwsd-map-symbol-key summary {cursor:pointer;font-weight:650;padding:4px 0;}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu .jwsd-map-symbol-key-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0;}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu .jwsd-map-symbol-key-grid span {display:flex;align-items:center;gap:6px;}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu .jwsd-map-symbol-key-grid svg {width:17px;height:17px;flex:none;color:var(--jwsd-accent-strong);}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu .jwsd-map-precision-example {display:inline-grid;place-items:center;width:18px;height:18px;border:1px dashed currentColor;border-radius:5px;}
