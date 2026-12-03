@@ -44,7 +44,7 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
     assert.equal(byId('major').border,'solid');assert.equal(byId('selected').border,'dashed');assert.equal(byId('river').border,'dashed');
     assert.ok(mode.every(p=>p.svg));assert.equal(byId('other').html,false);
     assert.equal(byId('other').text,'<b>Site</b>');
-    assert.equal(byId('major').color,'rgb(36, 48, 60)');
+    assert.equal(byId('major').color,mode===result.light?'rgb(36, 48, 60)':'rgb(241, 245, 249)');
   }
   assert.ok(result.dense.slice(0,2).every(p=>p[1]!=='hidden'));
   assert.ok(result.dense.some(p=>p[1]==='hidden'));assert.equal(result.immutable,true);assert.equal(result.precision,'unspecified');
