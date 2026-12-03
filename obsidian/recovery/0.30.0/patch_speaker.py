@@ -10,19 +10,24 @@ SPEAKER_HELPER = """async function jwsdSpeakerNotes(service, ranges, existing, t
     };
     for(const line of existing || []) add(line.text,line.source,'existing:'+key(line.text));
     let failures=0,next=0;
+    const batches=new Array(ranges.length);
     await Promise.all(Array.from({length:Math.min(3,ranges.length)},async()=>{
         while(next<ranges.length){
-            const range=ranges[next++];
-            try {
-                for(const note of await service.fetchNotes('fr',range)) add(toText(note.html),jwsdVerseIndicator(note.verse),note.id);
-            } catch { failures++; }
+            const index=next++;
+            try { batches[index]=await service.fetchNotes('fr',ranges[index]); }
+            catch { failures++; }
         }
     }));
+    // Preserve reference order regardless of network response order.
+    for(const batch of batches) for(const note of batch || []) {
+        try { add(toText(note.html),jwsdVerseIndicator(note.verse),note.id); }
+        catch { failures++; }
+    }
     return {notes:[...notes.values()],failures};
 }
 function jwsdSpeakerStudy(reader,parent,ref,existing) {
     const ranges=gN(ref.label);
-    if(!ranges.length)return;
+    // Existing study lines must never disappear when a label cannot be parsed.
     const section=parent.createEl('details',{cls:'jwsd-talk-reader-study'});
     const summary=section.createEl('summary',{text:'Notes d’étude · chargement…'});
     const body=section.createDiv({cls:'jwsd-talk-reader-study-body'});
@@ -44,11 +49,14 @@ function jwsdSpeakerStudy(reader,parent,ref,existing) {
             if(note.verse)item.createEl('strong',{text:note.verse});
             item.createEl('p',{text:note.text,attr:{lang:'fr'}});
         }
-        if(result.failures){
+        if(!ranges.length){
+            body.createEl('p',{text:'Référence non reconnue pour la récupération automatique des notes. Vérifie la Bible d’étude sur WOL.',attr:{role:'status'}});
+        }else if(result.failures){
             body.createEl('p',{text:'Certaines notes n’ont pas pu être vérifiées. Le texte biblique reste accessible.',attr:{role:'status'}});
             Be(body,'Réessayer','refresh-cw',()=>void run());
         }else if(!result.notes.length)body.createEl('p',{text:'Aucune note d’étude trouvée pour cette référence.'});
-        body.createEl('a',{text:'Consulter la Bible d’étude sur WOL',cls:'jwsd-button',attr:{href:ref.url,target:'_blank',rel:'noopener noreferrer'}});
+        const url=la(ref.url);
+        if(url)body.createEl('a',{text:'Consulter la Bible d’étude sur WOL',cls:'jwsd-button',attr:{href:url,target:'_blank',rel:'noopener noreferrer'}});
     };
     void run();
 }
