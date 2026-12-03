@@ -16,3 +16,20 @@
 .jwsd-ux-shortcut[aria-pressed="true"], .jwsd-ux-shortcut[data-jwsd-action="moment"]:not(:disabled) { color:var(--text-accent); background:var(--background-modifier-hover); }
 .jwsd-ux-shortcut:disabled { opacity:.45; }
 .jwsd-ux-shortcut:focus-visible { outline:2px solid var(--interactive-accent); outline-offset:-2px; }
+
+/* Alpha 4: primary module launcher and secondary native study tabs. */
+.jwsd-ux-study > .jwsd-ux-nav.jwsd-ux-module-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:6px 8px; flex:0 0 auto; background:var(--jwsd-surface,var(--background-primary)); }
+.jwsd-ux-study .jwsd-ux-module { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:46px; height:auto; min-width:0; padding:5px 3px; white-space:normal; overflow-wrap:anywhere; text-align:center; font-size:var(--font-ui-small); line-height:1.2; color:var(--text-normal); border:1px solid transparent; background:transparent; box-shadow:none; border-radius:6px; }
+.jwsd-ux-study .jwsd-ux-module > span:first-child { display:grid; place-items:center; }
+.jwsd-ux-study .jwsd-ux-module svg { width:17px; height:17px; }
+.jwsd-ux-study .jwsd-ux-module:hover { background:var(--background-modifier-hover); }
+.jwsd-ux-study .jwsd-ux-module:focus-visible { outline:2px solid var(--interactive-accent); outline-offset:-2px; }
+.jwsd-ux-study .jwsd-ux-module[data-jwsd-module="atlas"] { color:var(--text-accent); background:var(--background-secondary); border-color:var(--background-modifier-border); font-weight:600; }
+.jwsd-ux-study > .biblelab-side-header { padding:8px 10px; }
+.jwsd-ux-study > .biblelab-tabs { padding:5px 8px; }
+.jwsd-ux-study > .biblelab-tabs .biblelab-tab { min-height:36px; gap:3px; padding:4px 2px; }
+.jwsd-ux-study > .biblelab-scroller { padding:12px 10px 24px; }
+@container biblelab-panel (min-width:540px) {
+  .jwsd-ux-study > .jwsd-ux-nav.jwsd-ux-module-nav { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  .jwsd-ux-study > .biblelab-scroller { padding:16px 20px 24px; }
+}
