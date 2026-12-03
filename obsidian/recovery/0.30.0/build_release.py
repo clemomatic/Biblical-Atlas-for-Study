@@ -3,7 +3,7 @@
 from pathlib import Path
 import base64, hashlib, json, subprocess, sys, tempfile, zipfile
 ROOT = Path(__file__).resolve().parent
-VERSION = '0.30.0-alpha.1'
+VERSION = '0.30.0-alpha.2'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
@@ -30,6 +30,9 @@ with tempfile.TemporaryDirectory() as d:
     # The beta overlay is never loaded or copied. Existing explorer-023.json is not accessed.
     assert b'openAtlas' in files[MAIN] and b'openBibleLab' in files[MAIN]
     assert b'bible-lab-sidebar' in files[MAIN], 'Study view ID needs revalidation'
+    # Confirm the target selectors exist in the recovered bundle, not just the old TS.
+    for marker in ('atlas-obsidian-surface','atlas-vault-toolbar','atlas-plugin-workspace','atlas-age-probe','atlas-selection-bar','Vue principale','timeline-view','map-view'):
+        assert marker.encode() in files[MAIN], 'Atlas marker missing: '+marker
     files[MAIN] += b'\n\n'+(ROOT/'navigation.js').read_bytes()+b'\n'
     files[CSS] += b'\n\n'+(ROOT/'navigation.css').read_bytes()+b'\n'
     manifest['version'] = VERSION
