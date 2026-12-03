@@ -1,0 +1,32 @@
+/* Alpha 20: quiet discovery counts, visually subordinate to named major locations. */
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-cluster-host {background:none;border:0;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-cluster-count {
+  display:grid;place-items:center;box-sizing:border-box;width:32px;height:32px;
+  border:1px solid var(--jwsd-muted);border-radius:50%;
+  background:var(--jwsd-surface);color:var(--jwsd-muted);
+  font:650 11px/1 var(--jwsd-font,system-ui,sans-serif);font-variant-numeric:tabular-nums;
+  box-shadow:0 1px 5px #0002;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-cluster-host:is(:hover,:focus-visible) .jwsd-map-cluster-count {
+  background:var(--jwsd-active);color:var(--jwsd-accent-strong);border-color:var(--jwsd-accent);
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-cluster-list {
+  display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;min-width:150px;
+  font-family:var(--jwsd-font);color:var(--jwsd-text);
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .leaflet-popup-content-wrapper:has(.jwsd-map-cluster-list),
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .leaflet-popup:has(.jwsd-map-cluster-list) .leaflet-popup-tip {
+  background:var(--jwsd-surface);color:var(--jwsd-text);
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-cluster-list strong {font-size:13px;font-weight:700;margin-bottom:4px;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-cluster-list button {
+  min-height:32px;text-align:left;background:transparent;color:var(--jwsd-text);border:0;
+  border-bottom:1px solid var(--jwsd-line);padding:6px;border-radius:4px;cursor:pointer;white-space:normal;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-cluster-list button:hover {background:var(--jwsd-raised);}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-cluster-list button:focus-visible {outline:2px solid var(--jwsd-accent);}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-cluster-list .jwsd-map-cluster-zoom {background:var(--jwsd-active);color:var(--jwsd-accent-strong);font-weight:650;}
+/* Use a light cartographic label halo with dark ink on the current light physical tiles,
+   independent of the surrounding Obsidian theme. */
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .map-label {color:#24303c;text-shadow:-1px -1px #fffdf8,1px -1px #fffdf8,-1px 1px #fffdf8,1px 1px #fffdf8,0 1px 3px #fffdf8;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .map-label--major {font-size:14px;font-weight:750;}
