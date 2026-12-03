@@ -25,6 +25,15 @@
     }
     return shadow.querySelector(action.selector);
   }
+  // Primary modules use the verified 0.22.9 plugin entry points.
+  const studyModules = [
+    {id:'home',label:'Accueil',icon:'house',method:'openStudyDesk',args:['home']},
+    {id:'search',label:'Recherche',icon:'search',method:'openDeskPanel'},
+    {id:'bible',label:'Bible',icon:'book-open',method:'openStudyDesk',args:['bible']},
+    {id:'library',label:'Bibliothèque',icon:'library-big',method:'openVisualLibrary'},
+    {id:'atlas',label:'Atlas biblique',icon:'map',method:'openAtlas'},
+    {id:'talk',label:'Atelier discours',icon:'presentation',method:'openTalkStudio'}
+  ];
   class StudyDeskUX extends StablePlugin {
     async onload() {
       await super.onload();
@@ -45,7 +54,12 @@
     }
     _uxMount(root, kind) {
       if (kind === ATLAS) this._uxAtlas(root);
-      if (root.querySelector(':scope > .jwsd-ux-nav')) return;
+      if (root.querySelector(':scope > .jwsd-ux-nav') && !(kind===STUDY && root.querySelector('.biblelab-side-header') && !root.querySelector(':scope > .jwsd-ux-module-nav'))) return;
+      if(kind===STUDY) root.querySelector(':scope > .jwsd-ux-nav')?.remove();
+      if (kind === STUDY && root.querySelector('.biblelab-side-header')) {
+        this._uxStudy(root);
+        return;
+      }
       const doc = root.ownerDocument;
       const nav = doc.createElement('nav');
       nav.className = 'jwsd-ux-nav';
@@ -106,6 +120,51 @@
       if (kind === ATLAS) root.classList.add('jwsd-ux-atlas');
       root.prepend(nav);
       if (kind === ATLAS) this._uxRefresh(root);
+    }
+    _uxModule(action) {
+      const module=studyModules.find(item=>item.id===action);
+      if(!module || typeof this[module.method]!=='function') {
+        new Notice('Cet espace est indisponible.'); return Promise.resolve(false);
+      }
+      return Promise.resolve().then(async()=>{
+        if(action==='search') {
+          await this.openDeskPanel(view=>{
+            if(typeof view.setTab!=='function') throw new Error('Recherche stable indisponible');
+            view.setTab('wol');
+          });
+        } else await this[module.method](...(module.args||[]));
+        return true;
+      }).catch(error=>{
+        console.warn('JWSD: accès au module',action,error);
+        new Notice('Impossible d’ouvrir cet espace. Les commandes d’origine restent accessibles.');
+        return false;
+      });
+    }
+    _uxStudy(root) {
+      const header=root.querySelector('.biblelab-side-header');
+      if(!header) return;
+      const nav=root.ownerDocument.createElement('nav');
+      nav.className='jwsd-ux-nav jwsd-ux-module-nav';
+      nav.setAttribute('aria-label','Modules de JW Study Desk');
+      for(const module of studyModules) {
+        if(typeof this[module.method]!=='function') continue;
+        const button=root.ownerDocument.createElement('button');
+        button.type='button';
+        button.className='jwsd-ux-module';
+        button.setAttribute('data-jwsd-module',module.id);
+        const glyph=root.ownerDocument.createElement('span');
+        glyph.setAttribute('aria-hidden','true');
+        setIcon(glyph,module.icon);
+        const title=root.ownerDocument.createElement('span');
+        title.textContent=module.label;
+        button.append(glyph,title);
+        button.addEventListener('click',()=>this._uxModule(module.id));
+        nav.append(button);
+      }
+      if(!nav.children.length) return;
+      root.classList.add('jwsd-ux-root','jwsd-ux-study');
+      // Keep native contextual tabs, header and actions intact; nav is a sibling, not inside their renderer.
+      header.after(nav);
     }
     _uxAtlas(root) {
       const host = root.querySelector('.atlas-obsidian-surface');
@@ -208,7 +267,7 @@
       host?.removeAttribute('data-jwsd-shortcuts-ready');
       focusStates.delete(root);
       root.querySelector(':scope > .jwsd-ux-nav')?.remove();
-      root.classList.remove('jwsd-ux-root', 'jwsd-ux-atlas');
+      root.classList.remove('jwsd-ux-root', 'jwsd-ux-atlas', 'jwsd-ux-study');
     }
     onunload() {
       for (const [root, entry] of this._uxRoots || []) { this._uxDisconnect(root,entry); this._uxClear(root); }
