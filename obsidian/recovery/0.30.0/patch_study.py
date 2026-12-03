@@ -9,7 +9,7 @@ def patch_study(bundle: bytes) -> bytes:
         s=s.replace(old,new,1)
     # Native sidebar tabs: use their original renderer and event handlers.
     old='{key:"collect",label:"Collecte",icon:"inbox",aria:"Trouvailles",tone:"collect",run:()=>this.setTab("collect")}])'
-    new='{key:"maps",label:"Atlas",icon:"map",aria:"Ouvrir l’Atlas biblique",tone:"bible",run:()=>void this.host.openAtlas()},{key:"talk",label:"Discours",icon:"presentation",aria:"Ouvrir l’Atelier discours",tone:"collect",run:()=>void this.host.openTalkStudio()},{key:"collect",label:"Collecte",icon:"inbox",aria:"Trouvailles",tone:"collect",run:()=>this.setTab("collect")}])'
+    new='{key:"maps",label:"Atlas",icon:"map",aria:"Ouvrir l’Atlas biblique",tone:"bible",run:()=>void this.host.openAtlas()},{key:"talk",label:"Discours",icon:"presentation",aria:"Ouvrir l’Atelier discours",tone:"collect",run:()=>{if(typeof this.host.openTalkStudio==="function")void this.host.openTalkStudio();else this.setTab("studio")}},{key:"collect",label:"Collecte",icon:"inbox",aria:"Trouvailles",tone:"collect",run:()=>this.setTab("collect")}])'
     # The sidebar host is the plugin; verify the method is present in recovered code.
     assert 'openTalkStudio' in s and 'this.host.openAtlas()' in s
     replace_once(old,new)
@@ -34,7 +34,7 @@ def patch_study(bundle: bytes) -> bytes:
                  'Y.setIcon(n,"search"),n.title="Chercher ou lire une référence",a.addEventListener("submit",o=>{o.preventDefault(),this.launchStudy(i.value)})')
     # Search: keep the original provider and expose the existing reading/collection actions.
     replace_once('Gl(this.scroller,"Recherche WOL","Sur le site officiel, dans Obsidian."),this.searchField(this.scroller,this.query,"Sujet, publication ou verset…",W=>{this.query=W},()=>this.openSearch());',
-                 'Gl(this.scroller,"Rechercher","Publications et références bibliques"),this.scroller.insertBefore(this.scroller.lastElementChild,e);const jwsdField=this.searchField(this.scroller,this.query,"Sujet, publication ou verset…",W=>{this.query=W},()=>this.openSearch());')
+                 'Gl(this.scroller,"Rechercher","Publications et références bibliques"),this.searchField(this.scroller,this.query,"Sujet, publication ou verset…",W=>{this.query=W},()=>this.openSearch()),this.scroller.append(e);')
     replace_once('this.searchScope=W.value,this.render(),this.query.trim()&&this.openSearch()',
                  'this.searchScope=W.value,this.render()')
     replace_once('He(d,"Conserver cette recherche","bookmark-plus"',
@@ -42,7 +42,7 @@ def patch_study(bundle: bytes) -> bytes:
     replace_once('this.setTab("collect")}).addClass("biblelab-icon-only"),He(d,"Ouvrir WOL"',
                  'this.setTab("collect")}),He(d,"Ouvrir WOL"')
     replace_once('He(w,"Lire dans le panneau","book-open-text",()=>{const W=this.query.trim();if(!W){new Y.Notice("Saisis un verset, une référence ou un lien WOL.");return}this.focusReference(la(W)||this.referenceUrl(W),W)})',
-                 'He(d,"Lire la référence","book-open-text",()=>{const W=this.query.trim();if(!W){new Y.Notice("Saisis un verset, une référence ou un lien WOL.");return}this.focusReference(la(W)||this.referenceUrl(W),W)})')
+                 'He(d,"Lire la référence","book-open-text",()=>{const W=this.query.trim();if(!W){new Y.Notice("Saisis un verset, une référence ou un lien WOL.");return}const url=la(W)||this.referenceUrl(W);if(!url){new Y.Notice("Cette référence n’a pas été reconnue. Essaie une recherche WOL.");return}this.focusReference(url,W)})')
     replace_once('h.createSpan({text:"Autres actions et conseils"})',
                  'h.createSpan({text:"Options de recherche"})')
     # Reader: keep the navigation and pinned passage; label the existing action as an explicit next step.
