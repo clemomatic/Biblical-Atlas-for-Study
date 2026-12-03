@@ -72,3 +72,14 @@
 @media (prefers-reduced-motion:reduce) {
   :host([data-jwsd-atlas-ux]) :is([data-testid="detail-panel"],#atlas-map-layer-menu) {animation:none!important;transition:none!important;}
 }
+
+/* Shared discovery-to-note confirmation: native Obsidian modal, both themes. */
+.jwsd-discovery-insert{display:grid;gap:12px;padding:4px 2px;color:var(--text-normal)}
+.jwsd-discovery-insert .jwsd-discovery-heading{margin:0;font-size:1.2em;line-height:1.35}
+.jwsd-discovery-insert .jwsd-discovery-caption{margin:0;color:var(--text-muted);font-size:var(--font-ui-small)}
+.jwsd-discovery-insert .jwsd-discovery-label{display:grid;gap:6px;min-width:0;font-weight:600;font-size:var(--font-ui-small)}
+.jwsd-discovery-insert select,.jwsd-discovery-insert textarea{width:100%;max-width:100%;box-sizing:border-box;font-weight:400;min-height:36px}
+.jwsd-discovery-insert textarea{font-family:var(--font-monospace);resize:vertical;min-height:90px;max-height:36vh;line-height:1.5}
+.jwsd-discovery-insert .jwsd-discovery-warning{color:var(--text-muted);font-size:var(--font-ui-small);margin:0}
+.jwsd-discovery-insert .jwsd-discovery-warning:empty{display:none}
+.jwsd-discovery-insert .jwsd-discovery-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
