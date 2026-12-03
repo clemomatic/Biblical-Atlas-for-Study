@@ -16,7 +16,12 @@ jobs:
       - run: node --check obsidian/recovery/0.30.0/navigation.js
       - run: node --test obsidian/recovery/0.30.0/navigation.test.cjs
       - run: python3 obsidian/recovery/0.30.0/build_release.py
-      - run: python3 obsidian/recovery/0.30.0/audit_study.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.9.zip
+      - run: python3 obsidian/recovery/0.30.0/build_release.py --speaker-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JW-Study-Desk-0.22.11-speaker
+          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.22.11.zip
+          if-no-files-found: error
       - name: Chromium smoke test
         run: |
           npm install --prefix "$RUNNER_TEMP/jwsd-browser" --no-audit --no-fund playwright-core@1.58.2
@@ -26,6 +31,6 @@ jobs:
           node obsidian/recovery/0.30.0/browser-smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: JW-Study-Desk-0.30.0-alpha.9
-          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.9.zip
+          name: JW-Study-Desk-0.30.0-alpha.10
+          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.10.zip
           if-no-files-found: error
