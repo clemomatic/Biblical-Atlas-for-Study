@@ -16,7 +16,7 @@ from patch_context import patch_context, CONTEXT_HELPER
 from patch_speaker import patch_speaker, SPEAKER_HELPER, SPEAKER_CSS
 ROOT = Path(__file__).resolve().parent
 speaker_only = '--speaker-only' in sys.argv
-VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.16.1'
+VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.17'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as d:
     files[CSS] += SPEAKER_CSS.encode()
     if not speaker_only:
         files[MAIN] += b'\n\n'+(ROOT/'navigation.js').read_bytes()+b'\n'
-        files[CSS] += b'\n\n'+(ROOT/'navigation.css').read_bytes()+b'\n'
+        files[CSS] += b'\n\n'+(ROOT/'navigation.css').read_bytes()+b'\n'+(ROOT/'design-system.css').read_bytes()+b'\n'
     manifest['version'] = VERSION
     files[MANIFEST] = (json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode()
     if SUMS in files:
