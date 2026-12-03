@@ -23,7 +23,7 @@ COLLISION_HELPER = """function jwsdCoincidentPoints(items,selectedId){
       batch=[];
     };
     for(const item of sorted){
-      if(batch.length&&item.startX-batch[0].startX>=16)flush();
+      if(batch.length&&item.startX-batch[0].startX>=24)flush();
       batch.push(item);
     }
     flush();
@@ -31,7 +31,7 @@ COLLISION_HELPER = """function jwsdCoincidentPoints(items,selectedId){
   return {groups,hidden};
 }
 function jwsdDiscoveryDialog({events,onClose,onSelect}){
-  const dialog=$.useRef(null),close=$.useRef(null);
+  const dialog=$.useRef(null),close=$.useRef(null),titleId=$.useId();
   $.useEffect(()=>{
     const node=dialog.current;if(!node)return;
     const previous=node.getRootNode().activeElement??document.activeElement;
@@ -39,9 +39,9 @@ function jwsdDiscoveryDialog({events,onClose,onSelect}){
     close.current?.focus();
     return ()=>{if(node.open)node.close();if(previous?.isConnected)previous.focus()};
   },[]);
-  return I.jsxs("dialog",{ref:dialog,className:"jwsd-tl-discovery-dialog",role:"dialog","aria-modal":"true","aria-labelledby":"jwsd-discovery-title",onCancel:event=>{event.preventDefault();onClose()},children:[
+  return I.jsxs("dialog",{ref:dialog,className:"jwsd-tl-discovery-dialog",role:"dialog","aria-modal":"true","aria-labelledby":titleId,onCancel:event=>{event.preventDefault();onClose()},children:[
     I.jsxs("header",{className:"jwsd-tl-discovery-header",children:[
-      I.jsxs("div",{children:[I.jsx("h2",{id:"jwsd-discovery-title",children:"À explorer"}),I.jsx("p",{children:events.length+" événements proches sur la frise"})]}),
+      I.jsxs("div",{children:[I.jsx("h2",{id:titleId,children:"À explorer"}),I.jsx("p",{children:events.length+" événements proches sur la frise"})]}),
       I.jsx("button",{ref:close,type:"button",className:"atlas-control",onClick:onClose,"aria-label":"Fermer la liste",children:"Fermer"})
     ]}),
     I.jsx("div",{className:"jwsd-tl-discovery-list",children:events.map(event=>I.jsxs("button",{type:"button",className:"jwsd-tl-discovery-entry",onClick:()=>onSelect(event),children:[
