@@ -25,10 +25,11 @@ jobs:
           node obsidian/recovery/0.30.0/browser-smoke.cjs
           node obsidian/recovery/0.30.0/timeline-theme.test.cjs
           node obsidian/recovery/0.30.0/timeline-objects.test.cjs
-          python3 obsidian/recovery/0.30.0/extract_speaker.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.15.zip "$RUNNER_TEMP/speaker-extract.js"
+          node obsidian/recovery/0.30.0/timeline-typography.test.cjs
+          python3 obsidian/recovery/0.30.0/extract_speaker.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.15.1.zip "$RUNNER_TEMP/speaker-extract.js"
           node obsidian/recovery/0.30.0/speaker-browser.cjs "$RUNNER_TEMP/speaker-extract.js"
       - uses: actions/upload-artifact@v4
         with:
-          name: JW-Study-Desk-0.30.0-alpha.15
-          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.15.zip
+          name: JW-Study-Desk-0.30.0-alpha.15.1
+          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.15.1.zip
           if-no-files-found: error
