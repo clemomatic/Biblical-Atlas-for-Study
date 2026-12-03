@@ -23,10 +23,11 @@ jobs:
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
           if [ -z "$CHROME_PATH" ]; then node "$JWSD_PLAYWRIGHT/cli.js" install chromium; fi
           node obsidian/recovery/0.30.0/browser-smoke.cjs
-          python3 obsidian/recovery/0.30.0/extract_speaker.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.13.zip "$RUNNER_TEMP/speaker-extract.js"
+          node obsidian/recovery/0.30.0/timeline-theme.test.cjs
+          python3 obsidian/recovery/0.30.0/extract_speaker.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.14.zip "$RUNNER_TEMP/speaker-extract.js"
           node obsidian/recovery/0.30.0/speaker-browser.cjs "$RUNNER_TEMP/speaker-extract.js"
       - uses: actions/upload-artifact@v4
         with:
-          name: JW-Study-Desk-0.30.0-alpha.13
-          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.13.zip
+          name: JW-Study-Desk-0.30.0-alpha.14
+          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.14.zip
           if-no-files-found: error
