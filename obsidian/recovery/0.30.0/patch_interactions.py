@@ -5,7 +5,7 @@ YEAR_HELPER = """function jwsdYearPosition(value, era, min, span) {
     if (!/^[0-9]+$/.test(value.trim()) || !['bce','ce'].includes(era)) return null;
     const year = Number(value);
     if (!Number.isSafeInteger(year) || year < 1 || !Number.isFinite(min) || !Number.isFinite(span) || span <= 0) return null;
-    const position = (era === 'bce' ? 1-year : year) + 0.5;
+    const position = (era === 'bce' ? -year : year-1) + 0.5;
     return position >= min && position <= min+span ? (position-min)/span : null;
 }"""
 
