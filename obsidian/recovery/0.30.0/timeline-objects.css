@@ -4,7 +4,7 @@
   border-radius:2px!important;rotate:45deg;box-sizing:border-box;
 }
 :host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-custom-color="yes"] .jwsd-timeline-point {
-  background-color:revert-layer!important;
+  background-color:var(--tl-custom-point, var(--tl-accent))!important;
 }
 :host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-period {
   border-radius:3px!important;
