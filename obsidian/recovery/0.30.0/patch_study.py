@@ -46,8 +46,8 @@ def patch_study(bundle: bytes) -> bytes:
     replace_once('h.createSpan({text:"Autres actions et conseils"})',
                  'h.createSpan({text:"Options de recherche"})')
     # Reader: keep the navigation and pinned passage; label the existing action as an explicit next step.
-    replace_once('He(w,"Dans mes notes","notebook-text",()=>this.searchNotesFromDesk(this.pinnedRef.label))',
-                 'const jwsdReadingActions=w.createDiv({cls:"jwsd-ux-reading-actions"});He(jwsdReadingActions,"Retrouver dans mes notes","notebook-text",()=>this.searchNotesFromDesk(this.pinnedRef.label));He(jwsdReadingActions,"Explorer l’Atlas","map",()=>void this.host.openAtlas())')
+    replace_once(',He(w,"Dans mes notes","notebook-text",()=>this.searchNotesFromDesk(this.pinnedRef.label))',
+                 ';const jwsdReadingActions=w.createDiv({cls:"jwsd-ux-reading-actions"});He(jwsdReadingActions,"Retrouver dans mes notes","notebook-text",()=>this.searchNotesFromDesk(this.pinnedRef.label));He(jwsdReadingActions,"Explorer l’Atlas","map",()=>void this.host.openAtlas())')
     replace_once('Gl(this.scroller,"Collecte et idées","Une découverte à garder, une phrase à construire.")',
                  'Gl(this.scroller,"Mes idées et références","Retrouve ce que tu as conservé pendant tes recherches.")')
     return s.encode()
