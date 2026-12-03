@@ -1,0 +1,74 @@
+/* Alpha 17: shared design tokens for the Atlas, study desk and speaker reader.
+   Native verse typography and user-selected cartographic colours are not changed. */
+:host([data-jwsd-atlas-ux]), .biblelab-side.jwsd-ux-study, .jwsd-theme, .jwsd-talk-reference-reader {
+  --jwsd-surface:#faf9f6; --jwsd-raised:#efede8; --jwsd-text:#24303c;
+  --jwsd-muted:#586575; --jwsd-line:#dedbd5; --jwsd-accent:#28638e;
+  --jwsd-accent-strong:#184b70; --jwsd-active:#dcebf6;
+  --jwsd-on-action:#fff; --jwsd-action:#28638e;
+  --jwsd-font:var(--font-interface,system-ui,sans-serif);
+  --jwsd-radius:8px; --jwsd-gap:8px; --jwsd-control:36px;
+}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]), .theme-dark .biblelab-side.jwsd-ux-study, .theme-dark .jwsd-theme, .theme-dark .jwsd-talk-reference-reader {
+  --jwsd-surface:#15191f; --jwsd-raised:#242a33; --jwsd-text:#eff2f7;
+  --jwsd-muted:#aab7c8; --jwsd-line:#353d49; --jwsd-accent:#a4d5ff;
+  --jwsd-accent-strong:#c4e3ff; --jwsd-active:#263e55;
+  --jwsd-on-action:#17212b; --jwsd-action:#a4d5ff;
+}
+/* Atlas shadow root: controls, cards and context use the same surfaces as the timeline. */
+:host([data-jwsd-atlas-ux]) {
+  --color-paper:var(--jwsd-surface);--color-canvas:var(--jwsd-surface);
+  --color-paper-muted:var(--jwsd-raised);--color-ink:var(--jwsd-text);
+  --color-ink-soft:var(--jwsd-muted);--color-ink-muted:var(--jwsd-muted);
+  --color-stone:var(--jwsd-line);--color-stone-light:var(--jwsd-line);
+  --color-primary:var(--jwsd-accent);--color-primary-dark:var(--jwsd-accent-strong);
+  --color-primary-soft:var(--jwsd-active);--font-ui:var(--jwsd-font);
+}
+:host([data-jwsd-atlas-ux]) :is([data-testid="detail-panel"],[data-testid="at-this-moment-panel"],#atlas-map-layer-menu) {
+  font-family:var(--jwsd-font);font-size:13px;color:var(--jwsd-text);
+}
+:host([data-jwsd-atlas-ux]) :is([data-testid="detail-panel"],[data-testid="at-this-moment-panel"],#atlas-map-layer-menu) :is(h1,h2,h3) {
+  font-family:var(--jwsd-font);letter-spacing:-.02em;line-height:1.3;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="detail-panel"] h2 {font-size:20px;font-weight:700;}
+:host([data-jwsd-atlas-ux]) :is([data-testid="detail-panel"],[data-testid="at-this-moment-panel"]) h3 {font-size:14px;font-weight:700;}
+:host([data-jwsd-atlas-ux]) [data-testid="detail-panel"] [role="tablist"] {
+  background:var(--jwsd-surface);gap:4px;padding:4px 8px;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="detail-panel"] [role="tab"] {
+  min-height:var(--jwsd-control);border-radius:var(--jwsd-radius);box-shadow:none;
+  color:var(--jwsd-muted);font-size:12px;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="detail-panel"] [role="tab"][aria-selected="true"] {
+  background:var(--jwsd-active);color:var(--jwsd-accent-strong);font-weight:700;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="detail-panel"] [role="tabpanel"] {padding:16px;line-height:1.6;}
+:host([data-jwsd-atlas-ux]) [data-testid="detail-panel"] button[class*="bg-[var(--color-primary-dark)]"] {
+  background:var(--jwsd-action);color:var(--jwsd-on-action);
+}
+:host([data-jwsd-atlas-ux]) [data-testid="detail-panel"] button[class*="bg-[var(--color-primary-dark)]"]:hover {background:var(--jwsd-action);filter:brightness(.93);}
+:host([data-jwsd-atlas-ux]) :is(.atlas-control,.atlas-vault-button,.atlas-icon-button) {border-radius:var(--jwsd-radius);}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] button[aria-controls="atlas-map-layer-menu"] {
+  background:var(--jwsd-surface);color:var(--jwsd-text);border:1px solid var(--jwsd-line);box-shadow:0 2px 6px #0001;
+}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu {background:var(--jwsd-surface);border-radius:12px;}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu h2 {font-size:18px;font-weight:700;}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu [role="radiogroup"] {gap:var(--jwsd-gap);}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu [role="radio"] {border:1px solid var(--jwsd-line);border-radius:var(--jwsd-radius);min-height:72px;}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu [role="radio"][aria-checked="true"] {background:var(--jwsd-active);border-color:var(--jwsd-accent);}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu [role="switch"] {background:transparent;border-radius:var(--jwsd-radius);border-bottom:1px solid var(--jwsd-line);min-height:44px;}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu [role="switch"]:hover {background:var(--jwsd-raised);}
+:host([data-jwsd-atlas-ux]) #atlas-map-layer-menu :is(button,summary):focus-visible {outline:2px solid var(--jwsd-accent);outline-offset:-2px;}
+/* Native Obsidian panes: match visual conventions without changing the Bible's reading preferences. */
+.biblelab-side.jwsd-ux-study .biblelab-focus-search {background:var(--jwsd-surface);border-color:var(--jwsd-line);border-radius:12px;}
+.biblelab-side.jwsd-ux-study .biblelab-focus-search h2 {color:var(--jwsd-text);font-family:var(--jwsd-font);font-weight:700;letter-spacing:-.02em;}
+.biblelab-side.jwsd-ux-study .biblelab-focus-nav .biblelab-tab {border-radius:var(--jwsd-radius);color:var(--jwsd-muted);box-shadow:none;}
+.biblelab-side.jwsd-ux-study .biblelab-focus-nav .biblelab-tab[aria-pressed="true"] {background:var(--jwsd-active);color:var(--jwsd-accent-strong);font-weight:700;}
+.biblelab-side.jwsd-ux-study :is(.biblelab-focus-nav,.biblelab-context-nav,.jwsd-ux-resume,.biblelab-search-primary) button:focus-visible {outline:2px solid var(--jwsd-accent);outline-offset:-2px;}
+.jwsd-theme .jwsd-tool-card {border-radius:12px;box-shadow:none;border-color:var(--jwsd-line);}
+.jwsd-theme .jwsd-tool-card:hover {border-color:var(--jwsd-accent);}
+.jwsd-theme .jwsd-section-heading {font-family:var(--jwsd-font);letter-spacing:-.015em;}
+.jwsd-talk-reference-reader .jwsd-talk-reader-study {border-color:var(--jwsd-line);border-radius:var(--jwsd-radius);background:var(--jwsd-surface);}
+.jwsd-talk-reference-reader .jwsd-talk-reader-study summary {font-family:var(--jwsd-font);color:var(--jwsd-text);font-weight:650;}
+@media (prefers-reduced-motion:reduce) {
+  :host([data-jwsd-atlas-ux]) :is([data-testid="detail-panel"],#atlas-map-layer-menu) {animation:none!important;transition:none!important;}
+}
