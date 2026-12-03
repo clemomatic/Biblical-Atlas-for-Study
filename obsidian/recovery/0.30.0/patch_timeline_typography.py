@@ -14,7 +14,7 @@ TYPOGRAPHY_HELPER = """function jwsdTimelineIcon(kind){
   return I.jsx("svg",{viewBox:"0 0 24 24",className:"jwsd-tl-glyph",fill:"none",stroke:"currentColor",strokeWidth:1.75,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",focusable:"false",children:I.jsx("path",{d:paths[kind]||paths.flag})});
 }
 function jwsdTimelineKind(lane,biography){
-  if(biography)return biography==="prophets"?"scroll":biography==="people"?"person":"crown";
+  if(biography)return biography==="prophets"?"scroll":["united-monarchy","judah-kings","israel-kings"].includes(biography)?"crown":"person";
   return ({"period-context":"landmark","period-reigns":"crown","period-covenants":"link","period-journeys":"route","period-writing":"book","period-other":"calendar","point-writing":"book","point-history":"landmark","point-first-century":"flag","point-jesus":"flag","point-biblical":"flag"})[lane]||"flag";
 }
 function jwsdTimelineDate(event){
@@ -57,5 +57,7 @@ def patch_timeline_typography(bundle: bytes) -> bytes:
          'children:jwsdTimelineIcon(jwsdTimelineKind(null,T.id))}),I.jsx("span",{children:T.shortLabel}),I.jsx("span",{className:"tabular-nums')
     once('children:I.jsx(se,{className:"size-3",style:{color:T.color}})}),I.jsx("span",{children:T.shortLabel}),I.jsx("span",{className:"text-[10px]',
          'children:jwsdTimelineIcon(jwsdTimelineKind(T.id))}),I.jsx("span",{children:T.shortLabel}),I.jsx("span",{className:"text-[10px]')
+    once('style:{transform:\x60translateX(\x24{Gr}px)\x60},className:"jwsd-timeline-period-label',
+         'style:{transform:\x60translateX(\x24{Gr}px)\x60,maxWidth:Math.max(0,Fa-Gr)},className:"jwsd-timeline-period-label')
     # Date and icon remain secondary to the main label; no new timeline tracks.
     return (s+'\n'+TYPOGRAPHY_HELPER+'\n').encode()
