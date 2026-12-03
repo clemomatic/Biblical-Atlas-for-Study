@@ -47,3 +47,28 @@ pas une reconstruction de l'Antiquité. Maintenir les attributions et les
 distinctions entre positions attestées, estimées et tracés schématiques.
 
 Aucune nouvelle source cartographique n'est activée par l'Alpha 17.
+
+
+## Alpha 19 — expérimentation Mapterhorn
+
+Le relief physique conserve Natural Earth sous une couche d'ombrage issue
+de tuiles d'altitude Terrarium WebP de 512 px (Mapterhorn, z7 à z12 natifs).
+Le modèle global est annoncé à 30 m ; la résolution effectivement visible
+dépend de la couverture, de l'échelle et des tuiles disponibles. L'ombrage
+est calculé par différences finies en tenant compte de la latitude.
+Le fond de repérage contemporain ne charge pas cette couche.
+
+Les images brutes consultées sont stockées dans `Cartes/tiles/mapterhorn-dem-1`,
+en utilisant le limiteur de requêtes et le cache existants. En mode hors ligne,
+aucune requête terrain n'est initiée. Les tuiles parentes en cache sont
+utilisées si disponibles, sinon la couche transparente laisse apparaître
+Natural Earth. Le vidage du cache inclut les WebP. Les téléchargements
+régionaux existants ne sont pas étendus aux DEM pour l'instant : Mapterhorn
+recommande les extraits PMTiles pour les téléchargements en masse.
+L'attribution reste visible, avec lien vers les sources d'altitude.
+
+Documentation : https://mapterhorn.com/data-access/ et https://mapterhorn.com/faq/.
+Les tests automatisés couvrent le décodage et l'ombrage sur une tuile
+synthétique, pas la couverture réelle ni les performances Android.
+Vérifier sur Obsidian les raccords de tuiles, la vallée du Jourdain,
+la Galilée, la Judée et les modes clair/sombre avant une RC.
