@@ -1,0 +1,52 @@
+/* Alpha 15 — Distinguish objects by form, not colour alone.
+   All positions, widths, hit targets, activity tracks and uncertainty masks remain native. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-point {
+  border-radius:2px!important;rotate:45deg;box-sizing:border-box;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-custom-color="yes"] .jwsd-timeline-point {
+  background-color:revert-layer!important;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-period {
+  border-radius:3px!important;
+  box-sizing:border-box;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-period::after {
+  content:"";position:absolute;inset:0;pointer-events:none;border:1px solid var(--tl-accent);border-radius:inherit;opacity:.85;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-object="journey"] .jwsd-timeline-period::after {
+  border-style:dashed;border-width:1px 2px;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-object="journey"] .jwsd-timeline-period {border-radius:1px!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-jwsd-fuzzy-start="yes"],[data-jwsd-fuzzy-end="yes"]) .jwsd-timeline-period::after {
+  border-style:dashed;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-fuzzy-start="yes"] .jwsd-timeline-period::after {border-left-color:transparent;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-fuzzy-end="yes"] .jwsd-timeline-period::after {border-right-color:transparent;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-jwsd-certainty="possible"],[data-jwsd-certainty="unknown"]) .jwsd-timeline-period::after {border-style:dashed;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-certainty="probable"] .jwsd-timeline-period::after {border-style:dotted;}
+/* Keep the underlying coloured bar visible above and below the readable label. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-period-label {
+  top:2px!important;bottom:2px!important;background:var(--color-paper)!important;
+  border-radius:2px;box-shadow:none;
+}
+/* Life is a rounded continuous ribbon; an activity-only span is angular.
+   Overlay segments retain their original patterns and uncertainty masks. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-span="life"] .jwsd-timeline-life {border-radius:999px!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-span="activity"] .jwsd-timeline-life {border-radius:2px!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-activity {border-radius:1px!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-certainty="probable"] .jwsd-timeline-life {border-style:dotted!important;}
+/* Viewport proximity is not selection. Keep the existing z-order but tone down its ring. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-state="nearby"] :is(.jwsd-timeline-period,.jwsd-timeline-point,[data-testid="biographical-ribbon"]) {box-shadow:0 0 0 1px var(--tl-accent)!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-state="selected"] :is(.jwsd-timeline-period,.jwsd-timeline-point,[data-testid="biographical-ribbon"]) {box-shadow:0 0 0 2px var(--color-paper),0 0 0 4px var(--tl-selection)!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-state="selected"] :is(.jwsd-timeline-point-label,[data-testid="biographical-label"],.jwsd-timeline-period-label) {font-weight:750!important;}
+/* Native collapsible key, no additional permanent toolbar. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-object-legend {font-size:11px;color:var(--color-ink-soft);margin-top:4px;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-object-legend summary {cursor:pointer;font-weight:650;min-height:22px;display:list-item;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-object-key {display:flex;flex-wrap:wrap;gap:6px 15px;padding:5px 0;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-object-key > span {display:inline-flex;align-items:center;gap:7px;white-space:nowrap;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-symbol] {display:inline-block;width:25px;height:10px;box-sizing:border-box;flex:none;border:1px solid var(--tl-accent);background:var(--tl-fill);border-radius:2px;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-symbol="point"] {width:9px;height:9px;margin-inline:8px;rotate:45deg;background:var(--color-bronze);border-color:var(--color-bronze);}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-symbol="life"] {border-radius:999px;background:var(--color-mineral-soft);border-color:var(--color-mineral);}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-symbol="activity"] {height:5px;background:var(--color-mineral);border-color:var(--color-mineral);}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-symbol="journey"] {border-style:dashed;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-jwsd-symbol="uncertain"] {border-style:dashed;background:linear-gradient(to right,transparent,var(--tl-fill),transparent);}
