@@ -10,13 +10,16 @@ function element(tag='div') {
     removeAttribute(k){attrs.delete(k)},toggleAttribute(k,v){if(v)attrs.set(k,'');else attrs.delete(k)},
     append(...nodes){for(const node of nodes){node.parent=e;children.push(node)}},
     prepend(node){node.parent=e;children.unshift(node)},
+    after(node){if(e.parent){const i=e.parent.children.indexOf(e);node.parent=e.parent;e.parent.children.splice(i+1,0,node)}},
     remove(){if(e.parent){const i=e.parent.children.indexOf(e);if(i>=0)e.parent.children.splice(i,1)}},
     querySelectorAll(s){return e.matches?.[s]||[]},
     querySelector(s){
       if(e.targets?.[s])return e.targets[s];
       if(s==='.jwsd-ux-shortcuts')return children.find(n=>n.className==='jwsd-ux-shortcuts')||null;
       if(s.startsWith('[data-jwsd-action=')){const key=s.split('"')[1];return children.find(n=>n.getAttribute('data-jwsd-action')===key)||null;}
-      if(s===':scope > .jwsd-ux-nav')return children.find(n=>n.className==='jwsd-ux-nav')||null;
+      if(s===':scope > .jwsd-ux-nav')return children.find(n=>n.className.split(' ').includes('jwsd-ux-nav'))||null;
+      if(s===':scope > .jwsd-ux-module-nav')return children.find(n=>n.className.split(' ').includes('jwsd-ux-module-nav'))||null;
+      if(s==='.biblelab-side-header')return children.find(n=>n.className==='biblelab-side-header')||null;
       if(s==='.atlas-obsidian-surface')return children.find(n=>n.className==='atlas-obsidian-surface')||null;
       if(s==='style[data-jwsd-atlas-style]')return children.find(n=>n.tag==='style'&&n.getAttribute('data-jwsd-atlas-style')!==null)||null;
       return null;
@@ -85,4 +88,34 @@ test('Shortcuts use only native handlers and reflect actual selected tab',()=>{
   delete shadow.targets['button[aria-label="Ouvrir la recherche globale"]'];
   p._uxRefresh(root);assert.equal(tools.children[2].disabled,true);
   assert.equal(host.getAttribute('data-jwsd-shortcuts-ready'),null);
+});
+
+test('Study panel gets six native modules after header, keeps native tabs',async()=>{
+  const p=plugin(), root=element(), header=element(), tabs=element();
+  header.className='biblelab-side-header';tabs.className='biblelab-tabs';
+  root.append(header,tabs);
+  const calls=[];
+  p.openStudyDesk=async key=>calls.push(['desk',key]);
+  p.openDeskPanel=async cb=>cb({setTab:key=>calls.push(['panel',key])});
+  p.openVisualLibrary=async()=>calls.push(['library']);
+  p.openAtlas=async()=>calls.push(['atlas']);
+  p.openTalkStudio=async()=>calls.push(['talk']);
+  p._uxMount(root,'bible-lab-sidebar');p._uxMount(root,'bible-lab-sidebar');
+  assert.equal(root.children.length,3);
+  assert.equal(root.children[0],header);
+  assert.equal(root.children[2],tabs);
+  const buttons=root.children[1].children;
+  assert.deepEqual(buttons.map(b=>b.getAttribute('data-jwsd-module')),['home','search','bible','library','atlas','talk']);
+  for(const button of buttons)await button.click();
+  assert.deepEqual(calls,[['desk','home'],['panel','wol'],['desk','bible'],['library'],['atlas'],['talk']]);
+  p._uxClear(root);assert.deepEqual(root.children,[header,tabs]);
+});
+test('Unknown modules are omitted and no replacement of the original header occurs',()=>{
+  const p=plugin(), root=element(), header=element();
+  header.className='biblelab-side-header';root.append(header);
+  p.openAtlas=()=>{};
+  p._uxMount(root,'bible-lab-sidebar');
+  assert.equal(root.children.length,2);
+  assert.equal(root.children[1].children.length,1);
+  assert.equal(root.children[1].children[0].getAttribute('data-jwsd-module'),'atlas');
 });
