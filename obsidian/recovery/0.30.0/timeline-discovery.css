@@ -1,0 +1,22 @@
+/* Alpha 16 — understated discovery markers on their own temporal rail. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-rail {
+  position:relative;box-sizing:border-box;background:var(--color-paper);
+  border-bottom:1px solid var(--color-stone-light);isolation:isolate;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-group {position:absolute;inset:0;pointer-events:none;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-range {
+  position:absolute;bottom:4px;height:4px;border:1px solid var(--tl-accent);border-top:0;
+  opacity:.65;box-sizing:border-box;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-count {
+  position:absolute;top:3px;transform:translateX(-50%);pointer-events:auto;
+  height:24px;min-width:30px;max-width:36px;padding:0 4px;box-sizing:border-box;
+  background:var(--color-paper-muted);color:var(--color-ink-soft);border:1px solid var(--tl-accent);
+  border-radius:12px;font:600 11px/1 var(--tl-font,system-ui,sans-serif);
+  font-variant-numeric:tabular-nums;cursor:zoom-in;white-space:nowrap;z-index:1;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-count:hover,
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-count:focus-visible {
+  color:var(--color-primary-dark);background:var(--color-primary-soft);border-color:var(--tl-selection);
+  outline:2px solid var(--tl-selection);outline-offset:1px;z-index:3;
+}
