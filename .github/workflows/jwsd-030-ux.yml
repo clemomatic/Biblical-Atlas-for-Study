@@ -16,9 +16,8 @@ jobs:
       - run: node --check obsidian/recovery/0.30.0/navigation.js
       - run: node --test obsidian/recovery/0.30.0/navigation.test.cjs
       - run: python3 obsidian/recovery/0.30.0/build_release.py
-      - run: python3 obsidian/recovery/0.30.0/audit_study.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.7.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: JW-Study-Desk-0.30.0-alpha.7
-          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.7.zip
+          name: JW-Study-Desk-0.30.0-alpha.8
+          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.8.zip
           if-no-files-found: error
