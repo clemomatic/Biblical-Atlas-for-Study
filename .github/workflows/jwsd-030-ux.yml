@@ -18,7 +18,7 @@ jobs:
       - run: python3 obsidian/recovery/0.30.0/build_release.py
       - name: Chromium smoke test
         run: |
-          npm install --prefix "$RUNNER_TEMP/jwsd-browser" --no-audit --no-fund playwright-core@1.58.2
+          npm install --prefix "$RUNNER_TEMP/jwsd-browser" --no-audit --no-fund playwright-core@1.58.2 react@18.3.1 react-dom@18.3.1
           export JWSD_PLAYWRIGHT="$RUNNER_TEMP/jwsd-browser/node_modules/playwright-core"
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
           if [ -z "$CHROME_PATH" ]; then node "$JWSD_PLAYWRIGHT/cli.js" install chromium; fi
@@ -27,10 +27,12 @@ jobs:
           node obsidian/recovery/0.30.0/timeline-objects.test.cjs
           node obsidian/recovery/0.30.0/timeline-typography.test.cjs
           node obsidian/recovery/0.30.0/timeline-composition.test.cjs
-          python3 obsidian/recovery/0.30.0/extract_speaker.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.16.zip "$RUNNER_TEMP/speaker-extract.js"
+          python3 -c 'import sys,zipfile; from pathlib import Path; sys.path.insert(0,"obsidian/recovery/0.30.0"); from patch_timeline_typography import TYPOGRAPHY_HELPER; from patch_timeline_collision import COLLISION_HELPER; z=zipfile.ZipFile("obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.16.1.zip"); s=z.read("atlas-biblique/main.js").decode(); assert TYPOGRAPHY_HELPER in s and COLLISION_HELPER in s; Path(sys.argv[1]).write_text(TYPOGRAPHY_HELPER+"\n"+COLLISION_HELPER)' "$RUNNER_TEMP/collision-extract.js"
+          node obsidian/recovery/0.30.0/timeline-collision.test.cjs "$RUNNER_TEMP/collision-extract.js"
+          python3 obsidian/recovery/0.30.0/extract_speaker.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.16.1.zip "$RUNNER_TEMP/speaker-extract.js"
           node obsidian/recovery/0.30.0/speaker-browser.cjs "$RUNNER_TEMP/speaker-extract.js"
       - uses: actions/upload-artifact@v4
         with:
-          name: JW-Study-Desk-0.30.0-alpha.16
-          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.16.zip
+          name: JW-Study-Desk-0.30.0-alpha.16.1
+          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.16.1.zip
           if-no-files-found: error
