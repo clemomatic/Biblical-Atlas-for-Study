@@ -47,12 +47,42 @@
       this._uxDisposed = false;
       this.addCommand?.({id:'atlas-study-window',name:'Ouvrir l’Atlas dans une fenêtre d’étude',callback:()=>void this.openStudyAtlas()});
       const ws = this.app.workspace;
+      this.registerEvent(ws.on('editor-menu',(menu,editor,view)=>this._uxNoteMenu(menu,editor,view)));
+      this.addCommand?.({id:'study-note-selection',name:'Étudier la sélection de la note',editorCallback:(editor,view)=>void this._uxStudySelection(editor.getSelection(),view?.file)});
+      this.addCommand?.({id:'atlas-note-selection',name:'Rechercher la sélection dans l’Atlas flottant',editorCallback:(editor)=>void this._uxSearchAtlasSelection(editor.getSelection())});
       const sync = () => this._uxSync();
       this.registerEvent(ws.on('layout-change', sync));
       this.registerEvent(ws.on('active-leaf-change', sync));
       ws.onLayoutReady(sync);
     }
     _uxSetIcon(el,name) { setIcon(el,name); }
+    _uxNoteMenu(menu,editor,view) {
+      if(typeof this._uxNoteSelection!=='function'||!editor||!menu?.addItem)return;
+      const selection=this._uxNoteSelection(editor.getSelection()),file=view?.file;
+      if(selection.reference)menu.addItem(item=>item.setTitle('JWSD · Lire la référence').setIcon('book-open-text').onClick(()=>void this._uxStudySelection(selection.text,file)));
+      if(selection.searchable){
+        menu.addItem(item=>item.setTitle('JWSD · Préparer une recherche WOL').setIcon('search').onClick(()=>void this._uxStudySelection(selection.text,file,true)));
+        menu.addItem(item=>item.setTitle('JWSD · Explorer dans l’Atlas').setIcon('map').onClick(()=>void this._uxSearchAtlasSelection(selection.text)));
+      }else if(!editor.getSelection().trim()){
+        menu.addItem(item=>item.setTitle('JWSD · Ouvrir l’Atlas flottant').setIcon('map').onClick(()=>void this.openStudyAtlas()));
+      }
+    }
+    async _uxStudySelection(text,file,forceSearch=false) {
+      try {
+        const item=this._uxNoteSelection(text);
+        if(!item.searchable){new Notice('Sélectionne un mot, une référence ou un court extrait (240 caractères maximum).');return;}
+        const ok=item.reference&&!forceSearch?await this._uxReadNoteReference(item.text,file):await this._uxPrepareNoteSearch(item.text,file);
+        if(!ok)new Notice('Impossible d’ouvrir cette étude.');
+      }catch(error){console.error('JWSD étude depuis une note',error);new Notice('Impossible d’ouvrir cette étude.');}
+    }
+    async _uxSearchAtlasSelection(text) {
+      try {
+        const item=this._uxNoteSelection(text);
+        if(!item.searchable){new Notice('Sélectionne un nom ou un court terme à rechercher.');return;}
+        await this.openStudyAtlas();
+        if(this._uxFloat&&!this._uxFloat.search(item.text))new Notice('Recherche Atlas indisponible.');
+      }catch(error){console.error('JWSD recherche Atlas',error);new Notice('Impossible de rechercher dans l’Atlas.');}
+    }
     async openStudyAtlas(state) {
       try {
         await this.ready;
