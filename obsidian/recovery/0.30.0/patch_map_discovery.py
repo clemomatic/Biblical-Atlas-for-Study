@@ -29,9 +29,10 @@ function jwsdMapGroups(places,project,zoom,protectedPlace){
   }
   return {anchors,clusters};
 }
-function jwsdMapClusterPopup(group,onSelect){
+function jwsdMapClusterPopup(group,onSelect,onZoom){
   const root=document.createElement("div");root.className="jwsd-map-cluster-list";root.setAttribute("role","group");root.setAttribute("aria-label","Lieux à explorer");
   const title=document.createElement("strong");title.textContent=group.places.length+" lieux à explorer";root.append(title);
+  if(onZoom){const zoom=document.createElement("button");zoom.type="button";zoom.className="jwsd-map-cluster-zoom";zoom.textContent="Agrandir cette zone";zoom.addEventListener("click",onZoom);root.append(zoom)}
   for(const place of group.places){
     const button=document.createElement("button");button.type="button";button.textContent=place.name;
     button.addEventListener("click",()=>onSelect(place));root.append(button);
@@ -52,7 +53,7 @@ def patch_map_discovery(bundle: bytes) -> bytes:
          '''qe(re.length);const jwsdMap=M.current,jwsdGroups=jwsdMap?jwsdMapGroups(re,coords=>jwsdMap.project(coords,be),be,place=>jwsdMapProtected(place,be,a,i,n,we,y)):{anchors:re,clusters:[]};
          for(const group of jwsdGroups.clusters){
            const count=group.places.length,marker=Qt.marker(group.coordinates,{title:count+" lieux à explorer",alt:count+" lieux à explorer",keyboard:true,zIndexOffset:-500,icon:Qt.divIcon({className:"jwsd-map-cluster-host",html:'<span class="jwsd-map-cluster-count">+'+count+'</span>',iconSize:[32,32],iconAnchor:[16,16]})});
-           marker.bindPopup(()=>jwsdMapClusterPopup(group,place=>{jwsdMap.closePopup();d(place)}),{maxWidth:270});
+           marker.bindPopup(()=>jwsdMapClusterPopup(group,place=>{jwsdMap.closePopup();d(place)},be<Math.min(19,jwsdMap.getMaxZoom())?()=>{jwsdMap.closePopup();jwsdMap.setView(group.coordinates,Math.min(be+2,19,jwsdMap.getMaxZoom()))}:null),{maxWidth:270});
            marker.addTo(oe);
          }
          jwsdGroups.anchors.sort((ge,Te)=>ge.id===a?.id?1:Te.id===a?.id?-1:0).forEach(ge=>{''')
