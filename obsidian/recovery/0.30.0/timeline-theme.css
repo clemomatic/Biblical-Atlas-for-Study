@@ -1,0 +1,66 @@
+/* Alpha 14 — timeline-specific tokens. No changes to the surrounding map or reader. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] {
+  --color-paper:#faf9f6; --color-paper-muted:#efede8; --color-canvas:#faf9f6;
+  --color-ink:#24303c; --color-ink-soft:#455361; --color-ink-muted:#586575;
+  --color-stone:#b9c0c6; --color-stone-light:#dedbd5;
+  --color-primary:#28638e; --color-primary-dark:#184b70; --color-primary-soft:#dcebf6;
+  --color-bronze:#87551e; --color-bronze-soft:#f2dfc2;
+  --color-mineral:#39746d; --color-mineral-soft:#d9e8e2;
+  --color-olive:#52653c; --color-olive-soft:#e4e9d8;
+  --color-warning:#87551e; --color-danger:#a33d39;
+  --tl-accent:#586e81; --tl-fill:#dbe4f3; --tl-grid:#d8dce0;
+  --tl-selection:#28638e; --tl-tip:#24303c; --tl-tip-text:#faf9f6;
+  background:var(--color-paper); color:var(--color-ink);
+  color-scheme:light;
+}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] {
+  --color-paper:#15191f; --color-paper-muted:#242a33; --color-canvas:#15191f;
+  --color-ink:#eff2f7; --color-ink-soft:#cbd4e0; --color-ink-muted:#aab7c8;
+  --color-stone:#566474; --color-stone-light:#353d49;
+  --color-primary:#a4d5ff; --color-primary-dark:#c4e3ff; --color-primary-soft:#263e55;
+  --color-bronze:#e9b879; --color-bronze-soft:#47392b;
+  --color-mineral:#9acbc1; --color-mineral-soft:#263d42;
+  --color-olive:#b6c99b; --color-olive-soft:#313d2e;
+  --color-warning:#e9b879; --color-danger:#f1a49b;
+  --tl-accent:#adc0d6; --tl-fill:#2b394c; --tl-grid:#353d49;
+  --tl-selection:#a4d5ff; --tl-tip:#e4ecf7; --tl-tip-text:#17212b;
+  color-scheme:dark;
+}
+/* Semantic palette uses existing lane identifiers, never names or inferred chronology. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-timeline-lane="period-context"],[data-pinned-timeline-lane="period-context"],[data-timeline-lane="point-history"],[data-timeline-lane="period-writing"],[data-pinned-timeline-lane="period-writing"],[data-timeline-lane="point-writing"],[data-person-subcategory="prophets"]) {--tl-accent:#536f9a;--tl-fill:#dbe4f3;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-timeline-lane="period-reigns"],[data-pinned-timeline-lane="period-reigns"],[data-person-subcategory="judah-kings"],[data-person-subcategory="united-monarchy"],[data-person-subcategory="israel-kings"]) {--tl-accent:#9b5654;--tl-fill:#efd9d5;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-timeline-kind="point"],[data-timeline-lane="period-covenants"],[data-pinned-timeline-lane="period-covenants"]) {--tl-accent:#956020;--tl-fill:#f2dfc2;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-timeline-lane="period-journeys"],[data-pinned-timeline-lane="period-journeys"]) {--tl-accent:#83619a;--tl-fill:#e6dced;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-timeline-kind="biography"],[data-person-subcategory="people"]) {--tl-accent:#39746d;--tl-fill:#d9e8e2;}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-timeline-lane="period-context"],[data-pinned-timeline-lane="period-context"],[data-timeline-lane="period-writing"],[data-pinned-timeline-lane="period-writing"],[data-person-subcategory="prophets"]) {--tl-accent:#a4b9da;--tl-fill:#2b394c;}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-timeline-lane="period-reigns"],[data-pinned-timeline-lane="period-reigns"],[data-person-subcategory="judah-kings"],[data-person-subcategory="united-monarchy"],[data-person-subcategory="israel-kings"]) {--tl-accent:#e2a39b;--tl-fill:#493233;}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-timeline-kind="point"],[data-timeline-lane="period-covenants"],[data-pinned-timeline-lane="period-covenants"]) {--tl-accent:#e9b879;--tl-fill:#47392b;}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-timeline-lane="period-journeys"],[data-pinned-timeline-lane="period-journeys"]) {--tl-accent:#c6a3d8;--tl-fill:#3f334b;}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-timeline-kind="biography"],[data-person-subcategory="people"]) {--tl-accent:#9acbc1;--tl-fill:#263d42;}
+/* A biography ribbon can carry a more specific subcategory than its containing lane. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-person-subcategory="prophets"] {--tl-accent:#536f9a;--tl-fill:#dbe4f3;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-person-subcategory="judah-kings"],[data-person-subcategory="united-monarchy"],[data-person-subcategory="israel-kings"]) {--tl-accent:#9b5654;--tl-fill:#efd9d5;}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-person-subcategory="prophets"] {--tl-accent:#a4b9da;--tl-fill:#2b394c;}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is([data-person-subcategory="judah-kings"],[data-person-subcategory="united-monarchy"],[data-person-subcategory="israel-kings"]) {--tl-accent:#e2a39b;--tl-fill:#493233;}
+/* Ruler and context surfaces. Never obscure underlying historical positions. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [aria-label="Règle chronologique"] {background:var(--color-paper-muted)!important;border-bottom:1px solid var(--color-stone)!important;box-shadow:none;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [aria-label="Règle chronologique"] span {font-family:var(--font-ui,system-ui,sans-serif);font-size:12px;font-weight:650;color:var(--color-ink)!important;font-variant-numeric:tabular-nums;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-grid {border-color:var(--tl-grid)!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-center {background:var(--color-bronze)!important;opacity:.65;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-testid="selected-event-marker"] {background:var(--tl-selection)!important;width:2px!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-timeline-lane] {background-color:color-mix(in srgb,var(--tl-fill) 24%,var(--color-paper))!important;border-color:var(--color-stone-light)!important;box-shadow:inset 3px 0 0 var(--tl-accent)!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-timeline-lane] > button:first-child {background:var(--color-paper-muted)!important;border-color:var(--tl-accent)!important;color:var(--color-ink)!important;box-shadow:none;font-size:12px;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-timeline-lane] > button:first-child svg {color:var(--tl-accent)!important;}
+/* Original event fills/gradients remain intact, including custom colours and fuzzy dates.
+   A theme-aware label surface provides predictable contrast even over light colours. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-period-label {color:var(--color-ink)!important;background:var(--color-paper-muted);text-shadow:none!important;filter:none!important;border-radius:3px;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-period-label span {color:var(--color-ink)!important;font-weight:650;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-period {outline-color:var(--tl-accent)!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-point {background-color:var(--tl-accent)!important;border-color:var(--color-paper)!important;outline-color:var(--tl-accent)!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-testid="biographical-label"] {background:var(--color-paper-muted)!important;color:var(--color-ink)!important;border-color:var(--tl-accent)!important;box-shadow:none!important;text-shadow:none!important;font-size:12px;font-weight:650;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-life {background-color:var(--tl-fill)!important;border-color:var(--tl-accent)!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-testid="participant-intersection"],
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-item div[class*="bottom-full"][class*="text-white"] {background:var(--tl-tip)!important;color:var(--tl-tip-text)!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-item div[class*="bottom-full"][class*="text-white"] span {color:var(--tl-tip-text)!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] [data-pinned-timeline-lane] button {color:var(--color-ink)!important;background-color:var(--tl-fill)!important;border-color:var(--tl-accent)!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-item:focus-visible {outline:2px solid var(--tl-selection)!important;outline-offset:3px;}
