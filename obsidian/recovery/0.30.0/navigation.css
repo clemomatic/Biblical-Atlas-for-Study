@@ -67,3 +67,5 @@
 @media(pointer:coarse) {
  .biblelab-side.jwsd-ux-study .jwsd-ux-resume button, .biblelab-side.jwsd-ux-study .biblelab-search-primary button, .biblelab-side.jwsd-ux-study .jwsd-ux-reading-actions button { min-height:42px; }
 }
+
+.jwsd-ux-shortcuts .jwsd-ux-shortcut[hidden] { display:none !important; }
