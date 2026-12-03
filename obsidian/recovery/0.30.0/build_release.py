@@ -9,7 +9,7 @@ from patch_context import patch_context, CONTEXT_HELPER
 from patch_speaker import patch_speaker, SPEAKER_HELPER, SPEAKER_CSS
 ROOT = Path(__file__).resolve().parent
 speaker_only = '--speaker-only' in sys.argv
-VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.11'
+VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.12'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
