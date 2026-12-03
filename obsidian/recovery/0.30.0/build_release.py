@@ -7,7 +7,7 @@ from patch_atlas import patch_atlas
 from patch_interactions import patch_interactions, YEAR_HELPER
 from patch_context import patch_context, CONTEXT_HELPER
 ROOT = Path(__file__).resolve().parent
-VERSION = '0.30.0-alpha.8'
+VERSION = '0.30.0-alpha.9'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
