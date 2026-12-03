@@ -18,14 +18,14 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
     'const nf=ReactDOM,I={jsx:(tag,props)=>React.createElement(tag,props)};'+
     'function CN(){return ":host{display:block;width:100%;height:100%;container:atlas/size}.atlas-obsidian-mount{height:100%}"};'+
     'const yN=s=>({activeTab:s?.activeTab||"timeline",...(s?.placeId?{placeId:s.placeId}:{})}),ru=(catalog,key)=>catalog.get(key),z4=key=>({activeTab:"map",placeId:key.split(":")[1]});'+
-    'class EN{async openAtlas(key){window.fullCalls++;window.fullKey=key} };window.module={exports:EN};window.require=()=>({Notice:class{constructor(m){window.notices.push(m)}},setIcon(el,name){el.textContent=name.slice(0,1)}});window.fullCalls=0;window.mounts=0;window.unmounts=0;window.notices=[];'+
-    'function F8({host,initialState,navigation,onNavigate}){const [state,setState]=React.useState(initialState);React.useEffect(()=>{window.mounts++;return()=>window.unmounts++},[]);React.useEffect(()=>{if(navigation)setState(navigation.state)},[navigation]);React.useEffect(()=>onNavigate(state),[state]);return React.createElement("main",null,React.createElement("nav",{"aria-label":"Vue principale"},["Frise","Carte"].map((name,i)=>React.createElement("button",{key:name,"aria-pressed":String(state.activeTab===(i?"map":"timeline")),onClick:()=>setState({...state,activeTab:i?"map":"timeline"})},name))),React.createElement("button",{"aria-label":"Ouvrir la recherche globale"},"Recherche"),React.createElement("div",{"data-testid":"timeline-view"},React.createElement("button",{"aria-label":"À ce moment-là"},"Période")),React.createElement("div",{"data-testid":"map-view"},React.createElement("button",{"aria-controls":"atlas-map-layer-menu"},"Couches")),React.createElement("p",{id:"selection"},state.placeId||"aucune"))};\n'+fs.readFileSync(process.argv[2],'utf8')});
+    'const Ar="bible-lab-sidebar",Va=s=>/^Jean 3:16$/.test(s),la=s=>/^https:\\/\\/wol\\.jw\\.org\\//.test(s)?s:null;class ln{constructor(){this.tab="refs";this.query="";this.renderCount=0}setTab(t){this.tab=t;this.render()}render(){this.renderCount++}};class EN{async openAtlas(key){window.fullCalls++;window.fullKey=key}async openBibleLab(...args){window.readerCalls.push(args)} };window.readerCalls=[];window.module={exports:EN};window.require=()=>({Notice:class{constructor(m){window.notices.push(m)}},setIcon(el,name){el.textContent=name.slice(0,1)}});window.fullCalls=0;window.mounts=0;window.unmounts=0;window.notices=[];'+
+    'function F8({host,initialState,navigation,onNavigate,studySearch}){const [state,setState]=React.useState(initialState);const [search,setSearch]=React.useState(null);React.useEffect(()=>{if(studySearch)setSearch(studySearch.query)},[studySearch]);React.useEffect(()=>{window.mounts++;return()=>window.unmounts++},[]);React.useEffect(()=>{if(navigation)setState(navigation.state)},[navigation]);React.useEffect(()=>onNavigate(state),[state]);return React.createElement("main",null,React.createElement("nav",{"aria-label":"Vue principale"},["Frise","Carte"].map((name,i)=>React.createElement("button",{key:name,"aria-pressed":String(state.activeTab===(i?"map":"timeline")),onClick:()=>setState({...state,activeTab:i?"map":"timeline"})},name))),React.createElement("button",{"aria-label":"Ouvrir la recherche globale"},"Recherche"),React.createElement("div",{"data-testid":"timeline-view"},React.createElement("button",{"aria-label":"À ce moment-là"},"Période")),React.createElement("div",{"data-testid":"map-view"},React.createElement("button",{"aria-controls":"atlas-map-layer-menu"},"Couches")),React.createElement("p",{id:"selection"},state.placeId||"aucune"),search!==null&&React.createElement("div",{role:"dialog","aria-modal":"true","aria-label":"Recherche globale",style:{position:"fixed",inset:0,background:"#fff"}},React.createElement("input",{value:search,onChange:e=>setSearch(e.target.value),"aria-label":"Terme Atlas"}),React.createElement("button",{onClick:()=>setSearch(null)},"Fermer la recherche")))};\n'+fs.readFileSync(process.argv[2],'utf8')});
   await page.addScriptTag({content:fs.readFileSync(__dirname+'/atlas-float.js','utf8')});
   await page.addScriptTag({content:fs.readFileSync(__dirname+'/navigation.js','utf8')});
   await page.evaluate(()=>{
     const p=new module.exports();window.plugin=p;p.ready=Promise.resolve();p._uxRoots=new Map();p.snapshot={atlas:{catalog:new Map([["place:jerusalem",{key:"place:jerusalem"}]])}};
     const leaf={view:{getState:()=>({activeTab:'timeline'})},setViewState:async state=>{window.tabState=state}};
-    p.app={workspace:{getLeavesOfType:()=>[leaf]}};
+    window.readView=new ln();p.app={workspace:{getLeavesOfType:type=>type===Ar?[{view:window.readView}]:[leaf]}};
   });
   const note=page.getByRole('textbox',{name:'Note en cours'});
   await note.focus();await note.press('End');
@@ -38,6 +38,29 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
   assert.equal(await popup.count(),1);
   await page.evaluate(()=>window.plugin.openStudyAtlas());
   assert.equal(await popup.count(),1);
+  const contextual=await page.evaluate(()=>{
+    const titles=[],callbacks=[],menu={addItem(fn){const item={setTitle(t){titles.push(t);return this},setIcon(){return this},onClick(f){callbacks.push(f);return this}};fn(item)}};
+    const file={path:'Mon étude.md',extension:'md'};
+    window.plugin._uxNoteMenu(menu,{getSelection:()=> 'Jean 3:16'},{file});
+    callbacks[0]();
+    return titles;
+  });
+  assert.deepEqual(contextual,['JWSD · Lire la référence','JWSD · Préparer une recherche WOL','JWSD · Explorer dans l’Atlas']);
+  await page.waitForFunction(()=>window.readerCalls.length===1);
+  assert.deepEqual(await page.evaluate(()=>window.readerCalls[0]),['Jean 3:16','Jean 3:16',{path:'Mon étude.md',extension:'md'}]);
+  await page.evaluate(()=>window.plugin._uxStudySelection('Jean 3:16',{path:'Mon étude.md'},true));
+  assert.equal(await page.evaluate(()=>window.readView.query),'Jean 3:16');
+  assert.equal(await page.evaluate(()=>window.readView.tab),'wol');
+  await page.evaluate(()=>window.plugin._uxSearchAtlasSelection('Jérusalem'));
+  const search=popup.getByRole('dialog',{name:'Recherche globale'});
+  await search.waitFor();
+  assert.equal(await search.getByRole('textbox',{name:'Terme Atlas'}).inputValue(),'Jérusalem');
+  assert.equal(await popup.count(),1);
+  const outer=await popup.boundingBox(),inner=await search.boundingBox();
+  assert.ok(inner.x>=outer.x&&inner.y>=outer.y&&inner.x+inner.width<=outer.x+outer.width+1&&inner.y+inner.height<=outer.y+outer.height+1);
+  await note.fill('Je peux écrire même pendant la recherche Atlas');
+  await search.getByRole('button',{name:'Fermer la recherche'}).click();
+  await search.waitFor({state:'detached'});
   await popup.locator('[data-jwsd-action="map"]').click();
   await page.waitForFunction(()=>window.plugin._uxFloat.getState().activeTab==='map');
   await page.evaluate(()=>window.plugin.openAtlas('place:jerusalem'));
