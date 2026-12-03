@@ -28,7 +28,7 @@ function jwsdCreateAtlasFloat(plugin,state,initialRect){
     const width=minimized?Math.min(320,rect.width):rect.width,height=minimized?42:rect.height;
     const x=minimized?Math.min(viewport().width-8-width,rect.x+rect.width-width):rect.x;
     Object.assign(el.style,{left:x+'px',top:rect.y+'px',width:width+'px',height:height+'px'});
-    el.classList.toggle('is-minimized',minimized);body.hidden=minimized;resize.hidden=minimized;
+    el.classList.toggle('is-minimized',minimized);body.hidden=minimized;resize.hidden=minimized;resizeLeft.hidden=minimized;
     min.setAttribute('aria-label',minimized?'Rétablir l’Atlas':'Réduire l’Atlas');min.title=min.getAttribute('aria-label');
     min.setAttribute('aria-expanded',String(!minimized));
     min.firstChild.replaceChildren();plugin._uxSetIcon(min.firstChild,minimized?'square':'minus');
@@ -40,8 +40,9 @@ function jwsdCreateAtlasFloat(plugin,state,initialRect){
   const full=button('Ouvrir en onglet','jwsd-atlas-float-action','maximize-2',()=>plugin._uxShowAtlasTab());
   const close=button('Fermer l’Atlas flottant','jwsd-atlas-float-action','x',()=>plugin._uxCloseAtlasFloat());
   const resize=button('Redimensionner l’Atlas avec les flèches ou par glisser-déposer','jwsd-atlas-float-resize','move-diagonal-2',()=>{});
-  bar.append(drag,titleBlock,min,full,close);el.append(bar,body,resize);doc.body.append(el);
-  function geometry(mode,dx,dy){if(mode==='move'){rect={...rect,x:rect.x+dx,y:rect.y+dy}}else{rect={...rect,width:Math.min(viewport().width-8-rect.x,rect.width+dx),height:Math.min(viewport().height-8-rect.y,rect.height+dy)}}paint();}
+  const resizeLeft=button('Redimensionner l’Atlas depuis le coin gauche','jwsd-atlas-float-resize jwsd-atlas-float-resize-left','move-diagonal',()=>{});
+  bar.append(drag,titleBlock,min,full,close);el.append(bar,body,resizeLeft,resize);doc.body.append(el);
+  function geometry(mode,dx,dy){if(mode==='move'){rect={...rect,x:rect.x+dx,y:rect.y+dy}}else if(mode==='resize-left'){const right=rect.x+rect.width,minW=Math.min(340,viewport().width-16),left=Math.max(8,Math.min(right-minW,rect.x+dx));rect={...rect,x:left,width:right-left,height:Math.min(viewport().height-8-rect.y,rect.height+dy)}}else{rect={...rect,width:Math.min(viewport().width-8-rect.x,rect.width+dx),height:Math.min(viewport().height-8-rect.y,rect.height+dy)}}paint();}
   function pointer(handle,mode){
     let active=null;
     handle.addEventListener('pointerdown',event=>{
@@ -60,7 +61,7 @@ function jwsdCreateAtlasFloat(plugin,state,initialRect){
       event.preventDefault();event.stopPropagation();const step=event.shiftKey?40:10;geometry(mode,dir[0]*step,dir[1]*step);
     });
   }
-  pointer(drag,'move');pointer(titleBlock,'move');pointer(resize,'resize');
+  pointer(drag,'move');pointer(titleBlock,'move');pointer(resize,'resize');pointer(resizeLeft,'resize-left');
   bar.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();plugin._uxCloseAtlasFloat()}});
   const onResize=()=>paint();win.addEventListener('resize',onResize);
   try{
