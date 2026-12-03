@@ -6,14 +6,17 @@ from patch_study import patch_study
 from patch_atlas import patch_atlas
 from patch_interactions import patch_interactions, YEAR_HELPER
 from patch_context import patch_context, CONTEXT_HELPER
+from patch_speaker import patch_speaker, SPEAKER_HELPER, SPEAKER_CSS
 ROOT = Path(__file__).resolve().parent
-VERSION = '0.30.0-alpha.9'
+speaker_only = '--speaker-only' in sys.argv
+VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.10'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
 EXPECTED = 'd8fea56c79809c6f39368d89c17adab785bf7a7f2c47803e54a81b0b2bb0fb6b'
 sha = lambda b: hashlib.sha256(b).hexdigest()
-out = Path(sys.argv[1]) if len(sys.argv)>1 else ROOT / ('JW-Study-Desk-'+VERSION+'.zip')
+args = [arg for arg in sys.argv[1:] if arg != '--speaker-only']
+out = Path(args[0]) if args else ROOT / ('JW-Study-Desk-'+VERSION+'.zip')
 with tempfile.TemporaryDirectory() as d:
     d = Path(d)
     parts = sorted((ROOT.parent/'0.22.9/zip-b64').glob('part-*.b64'))
@@ -40,11 +43,13 @@ with tempfile.TemporaryDirectory() as d:
     # These are the recovered 0.22.9 entry points, not assumptions from the older TS tree.
     for marker in ('biblelab-side-header','biblelab-focus-nav','biblelab-scroller','openStudyDesk','openDeskPanel','openVisualLibrary','openTalkStudio','setTab','renderWol'):
         assert marker.encode() in files[MAIN], 'Study module marker missing: '+marker
-    patched_main = patch_context(patch_interactions(patch_atlas(patch_study(files[MAIN]))))
+    patched_main = patch_speaker(files[MAIN] if speaker_only else patch_context(patch_interactions(patch_atlas(patch_study(files[MAIN])))))
     assert patched_main != before[MAIN]
     files[MAIN] = patched_main
-    files[MAIN] += b'\n\n'+(ROOT/'navigation.js').read_bytes()+b'\n'
-    files[CSS] += b'\n\n'+(ROOT/'navigation.css').read_bytes()+b'\n'
+    files[CSS] += SPEAKER_CSS.encode()
+    if not speaker_only:
+        files[MAIN] += b'\n\n'+(ROOT/'navigation.js').read_bytes()+b'\n'
+        files[CSS] += b'\n\n'+(ROOT/'navigation.css').read_bytes()+b'\n'
     manifest['version'] = VERSION
     files[MANIFEST] = (json.dumps(manifest,ensure_ascii=False,indent=2)+'\n').encode()
     if SUMS in files:
@@ -85,6 +90,30 @@ assert.equal(jwsdEventContext({startPos:0,endPos:10,historicalOpenEnd:true}),nul
 assert.equal(jwsdEventContext(null),null);
 """)
     subprocess.run(['node',str(context_test)],check=True)
+    speaker_test = d/'speaker-test.cjs'
+    speaker_test.write_text(SPEAKER_HELPER + """
+const assert=require('node:assert/strict');
+function jwsdVerseIndicator(code){return 'v. '+code}
+(async()=>{
+  const calls=[];
+  const provider={fetchNotes:async(lang,range)=>{
+    calls.push([lang,range]);
+    if(range==='error')throw Error('offline');
+    return [{id:'a',verse:'13:14',html:'Note existante'},{id:'b',verse:'13:15',html:'Note complémentaire'}];
+  }};
+  const result=await jwsdSpeakerNotes(provider,['one','two','error'],[{text:'Note existante',source:'13:14'}],x=>x);
+  assert.equal(result.notes.length,2);
+  assert.equal(result.failures,1);
+  assert.ok(calls.every(call=>call[0]==='fr'));
+  assert.equal(result.notes[1].verse,'v. 13:15');
+  const empty=await jwsdSpeakerNotes({fetchNotes:async()=>[]},['one'],[],x=>x);
+  assert.deepEqual(empty,{notes:[],failures:0});
+  console.log('Speaker study notes: French, duplicates, partial failure, empty results passed');
+})().catch(error=>{console.error(error);process.exitCode=1});
+""")
+    subprocess.run(['node',str(speaker_test)],check=True)
+    if speaker_only:
+        assert b'jwsdSpeakerStudy' in files[MAIN] and b'class StudyDeskUX' not in files[MAIN]
     bundle = d/'main.js'
     bundle.write_bytes(files[MAIN])
     subprocess.run(['node','--check',str(bundle)],check=True)
