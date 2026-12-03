@@ -3,7 +3,7 @@ DISCOVERY_INSERT_HELPER = """function jwsdDiscoveryLink(label,url){
   const title=String(label||"Source").replace(/\\s+/g," ").trim().replace(/[\\\\\\[\\]<>*_\`]/g,"\\\\$&");
   const target=String(url||"").trim();
   if(!/^(https?:\\/\\/|obsidian:\\/\\/|jwlibrary:\\/\\/)/i.test(target))return null;
-  return "["+title+"]("+target.replace(/[()\\s]/g,c=>encodeURIComponent(c))+")";
+  return "["+title+"]("+target.replace(/[()\\s]/g,c=>c==="("?"%28":c===")"?"%29":encodeURIComponent(c))+")";
 }
 function jwsdDiscoveryTargets(workspace,preferred){
   const active=workspace.getActiveFile?.()?.path;
@@ -64,16 +64,21 @@ class JwsdDiscoveryModal extends Y.Modal{
     if(!targets.length){add("p","jwsd-discovery-warning","Ouvre une note Markdown en mode édition, puis réessaie.");const close=add("button","jwsd-discovery-confirm","Fermer");close.onclick=()=>this.close();return;}
     const label=add("label","jwsd-discovery-label","Note de destination");
     const select=doc.createElement("select");select.setAttribute("aria-label","Note de destination");label.append(select);
+    const placeholder=doc.createElement("option");placeholder.value="";placeholder.textContent="Choisir une note…";placeholder.disabled=true;select.append(placeholder);
     for(const target of targets){const option=doc.createElement("option");option.value=target.path;option.textContent=target.path;select.append(option)}
+    const active=this.app.workspace.getActiveFile?.()?.path;
+    select.value=this.preferred?(targets.some(t=>t.path===this.preferred)?this.preferred:""):(targets.some(t=>t.path===active)?active:targets.length===1?targets[0].path:"");
     const previewLabel=add("label","jwsd-discovery-label","Aperçu de la découverte");
     const preview=doc.createElement("textarea");preview.readOnly=true;preview.value=this.text;preview.rows=4;preview.setAttribute("aria-label","Aperçu de la découverte");previewLabel.append(preview);
     const modeLabel=add("label","jwsd-discovery-label","Emplacement");
     const mode=doc.createElement("select");mode.setAttribute("aria-label","Emplacement");modeLabel.append(mode);
     for(const [key,title] of [["end","À la fin de la note"],["cursor","Après la ligne du curseur ou de la sélection"]]){const option=doc.createElement("option");option.value=key;option.textContent=title;mode.append(option)}
-    const error=add("p","jwsd-discovery-warning","");error.setAttribute("role","status");
+    const error=add("p","jwsd-discovery-warning",this.preferred&&!select.value?"La note d’origine n’est plus ouverte en édition. Choisis la destination.":"");error.setAttribute("role","status");
     const row=add("div","jwsd-discovery-actions","");
     const cancel=doc.createElement("button");cancel.textContent="Annuler";cancel.onclick=()=>this.close();
     const confirm=doc.createElement("button");confirm.textContent="Ajouter à la note";confirm.className="mod-cta";row.append(cancel,confirm);
+    confirm.disabled=!select.value;
+    select.onchange=()=>{confirm.disabled=!select.value;error.textContent="";};
     confirm.onclick=()=>{
       const target=targets.find(t=>t.path===select.value);
       const current=this.app.workspace.getLeavesOfType("markdown").find(leaf=>leaf===target?.leaf);
