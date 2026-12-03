@@ -123,3 +123,6 @@
 
 .jwsd-atlas-float{max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);}
 .jwsd-atlas-float .jwsd-ux-shortcuts:has([data-jwsd-action="map"][aria-pressed="true"]) [data-jwsd-action="moment"]{display:none!important;}
+
+/* Alpha 23: native Atlas search and other fixed overlays stay within the study window. */
+.jwsd-atlas-float-body {contain:layout paint;}
