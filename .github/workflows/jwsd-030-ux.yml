@@ -18,6 +18,6 @@ jobs:
       - run: python3 obsidian/recovery/0.30.0/build_release.py
       - uses: actions/upload-artifact@v4
         with:
-          name: JW-Study-Desk-0.30.0-alpha.6
-          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.6.zip
+          name: JW-Study-Desk-0.30.0-alpha.7
+          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.7.zip
           if-no-files-found: error
