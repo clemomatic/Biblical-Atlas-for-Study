@@ -12,12 +12,13 @@ from patch_timeline_composition import patch_timeline_composition
 from patch_timeline_discovery import patch_timeline_discovery, DISCOVERY_HELPER
 from patch_timeline_collision import patch_timeline_collision, COLLISION_HELPER
 from patch_map_render import patch_map_render, MAP_RENDER_HELPER
+from patch_terrain import patch_terrain, TERRAIN_HELPER
 from patch_interactions import patch_interactions, YEAR_HELPER
 from patch_context import patch_context, CONTEXT_HELPER
 from patch_speaker import patch_speaker, SPEAKER_HELPER, SPEAKER_CSS
 ROOT = Path(__file__).resolve().parent
 speaker_only = '--speaker-only' in sys.argv
-VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.18'
+VERSION = '0.22.11' if speaker_only else '0.30.0-alpha.19'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
@@ -51,7 +52,7 @@ with tempfile.TemporaryDirectory() as d:
     # These are the recovered 0.22.9 entry points, not assumptions from the older TS tree.
     for marker in ('biblelab-side-header','biblelab-focus-nav','biblelab-scroller','openStudyDesk','openDeskPanel','openVisualLibrary','openTalkStudio','setTab','renderWol'):
         assert marker.encode() in files[MAIN], 'Study module marker missing: '+marker
-    patched_main = patch_speaker(files[MAIN] if speaker_only else patch_map_render(patch_timeline_collision(patch_timeline_discovery(patch_timeline_composition(patch_timeline_typography(patch_timeline_objects(patch_timeline_theme(patch_consultation(patch_context(patch_interactions(patch_atlas(patch_study(files[MAIN])))))))))))))
+    patched_main = patch_speaker(files[MAIN] if speaker_only else patch_terrain(patch_map_render(patch_timeline_collision(patch_timeline_discovery(patch_timeline_composition(patch_timeline_typography(patch_timeline_objects(patch_timeline_theme(patch_consultation(patch_context(patch_interactions(patch_atlas(patch_study(files[MAIN]))))))))))))))
     assert patched_main != before[MAIN]
     files[MAIN] = patched_main
     files[CSS] += SPEAKER_CSS.encode()
@@ -178,6 +179,26 @@ console.log('Coincident points: same-date records, independent tracks, selection
     subprocess.run(['node',str(collision_test)],check=True)
     if not speaker_only:
         assert COLLISION_HELPER.encode() in files[MAIN]
+    terrain_test = d/'terrain-test.cjs'
+    terrain_test.write_text(TERRAIN_HELPER + """
+const assert=require('node:assert/strict');
+assert.equal(jwsdTerrainUrl(12,2450,1600),'https://tiles.mapterhorn.com/12/2450/1600.webp');
+assert.equal(jwsdTerrarium(128,0,0),0);
+assert.equal(jwsdTerrarium(127,0,0),-256);
+assert.equal(jwsdTerrarium(128,100,128),100.5);
+assert.ok(!jwsdValidTerrain(new Uint8Array(20).buffer));
+const header=Uint8Array.from([82,73,70,70,0,0,0,0,87,69,66,80,86,80,56,76]);assert.ok(jwsdValidTerrain(header.buffer));
+const raster=(heightFn)=>{const a=new Uint8ClampedArray(16*16*4);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const e=heightFn(x,y)+32768,k=(y*16+x)*4;a[k]=Math.floor(e/256);a[k+1]=Math.floor(e%256);a[k+2]=Math.floor((e%1)*256);a[k+3]=255}return a};
+const flat=jwsdTerrainShade(raster(()=>-400),16,16,12,1650);
+assert.ok(flat.every((v,i)=>i%4!==3||v===0));
+const a=jwsdTerrainShade(raster((x,y)=>x*120),16,16,12,1650);
+const b=jwsdTerrainShade(raster((x,y)=>-x*120),16,16,12,1650);
+assert.ok(a[3]>0&&b[3]>0);
+assert.notEqual(a[0],b[0]);
+assert.throws(()=>jwsdTerrainShade(new Uint8Array(2),16,16,12,1650));
+console.log('Terrain: Terrarium decoding, negative elevation, flat surface, slope illumination and raster validation passed');
+""")
+    subprocess.run(['node',str(terrain_test)],check=True)
     bundle = d/'main.js'
     bundle.write_bytes(files[MAIN])
     subprocess.run(['node','--check',str(bundle)],check=True)
