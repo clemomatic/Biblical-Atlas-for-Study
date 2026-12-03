@@ -3,8 +3,9 @@
 from pathlib import Path
 import base64, hashlib, json, subprocess, sys, tempfile, zipfile
 from patch_study import patch_study
+from patch_atlas import patch_atlas
 ROOT = Path(__file__).resolve().parent
-VERSION = '0.30.0-alpha.5'
+VERSION = '0.30.0-alpha.6'
 PREFIX = 'atlas-biblique/'
 MAIN, CSS, MANIFEST = (PREFIX+x for x in ('main.js','styles.css','manifest.json'))
 SUMS = PREFIX+'SHA256SUMS.txt'
@@ -37,7 +38,7 @@ with tempfile.TemporaryDirectory() as d:
     # These are the recovered 0.22.9 entry points, not assumptions from the older TS tree.
     for marker in ('biblelab-side-header','biblelab-focus-nav','biblelab-scroller','openStudyDesk','openDeskPanel','openVisualLibrary','openTalkStudio','setTab','renderWol'):
         assert marker.encode() in files[MAIN], 'Study module marker missing: '+marker
-    patched_main = patch_study(files[MAIN])
+    patched_main = patch_atlas(patch_study(files[MAIN]))
     assert patched_main != before[MAIN]
     files[MAIN] = patched_main
     files[MAIN] += b'\n\n'+(ROOT/'navigation.js').read_bytes()+b'\n'
