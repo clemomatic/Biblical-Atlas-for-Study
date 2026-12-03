@@ -17,19 +17,26 @@
 .jwsd-ux-shortcut:disabled { opacity:.45; }
 .jwsd-ux-shortcut:focus-visible { outline:2px solid var(--interactive-accent); outline-offset:-2px; }
 
-/* Alpha 4: primary module launcher and secondary native study tabs. */
-.jwsd-ux-study > .jwsd-ux-nav.jwsd-ux-module-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:6px 8px; flex:0 0 auto; background:var(--jwsd-surface,var(--background-primary)); }
-.jwsd-ux-study .jwsd-ux-module { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:46px; height:auto; min-width:0; padding:5px 3px; white-space:normal; overflow-wrap:anywhere; text-align:center; font-size:var(--font-ui-small); line-height:1.2; color:var(--text-normal); border:1px solid transparent; background:transparent; box-shadow:none; border-radius:6px; }
-.jwsd-ux-study .jwsd-ux-module > span:first-child { display:grid; place-items:center; }
-.jwsd-ux-study .jwsd-ux-module svg { width:17px; height:17px; }
-.jwsd-ux-study .jwsd-ux-module:hover { background:var(--background-modifier-hover); }
-.jwsd-ux-study .jwsd-ux-module:focus-visible { outline:2px solid var(--interactive-accent); outline-offset:-2px; }
-.jwsd-ux-study .jwsd-ux-module[data-jwsd-module="atlas"] { color:var(--text-accent); background:var(--background-secondary); border-color:var(--background-modifier-border); font-weight:600; }
-.jwsd-ux-study > .biblelab-side-header { padding:8px 10px; }
-.jwsd-ux-study > .biblelab-tabs { padding:5px 8px; }
-.jwsd-ux-study > .biblelab-tabs .biblelab-tab { min-height:36px; gap:3px; padding:4px 2px; }
-.jwsd-ux-study > .biblelab-scroller { padding:12px 10px 24px; }
+
+/* Alpha 5: compact native navigation; keep the original collection and reading actions. */
+.biblelab-side.jwsd-ux-study > .biblelab-side-header { padding:8px 10px; }
+.biblelab-side.jwsd-ux-study > .biblelab-tabs { padding:6px 8px; }
+.biblelab-side.jwsd-ux-study .biblelab-focus-nav { grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.biblelab-side.jwsd-ux-study .biblelab-focus-nav .biblelab-tab { min-height:40px; padding:4px 2px; gap:3px; white-space:normal; }
+.biblelab-side.jwsd-ux-study .biblelab-tab[aria-label="Ouvrir l’Atlas biblique"] { color:var(--text-accent); background:var(--background-secondary); font-weight:600; }
+.biblelab-side.jwsd-ux-study .biblelab-context-nav { flex-wrap:wrap; gap:3px; justify-content:flex-start; }
+.biblelab-side.jwsd-ux-study .biblelab-context-nav .biblelab-btn { flex:1 1 auto; min-width:0; white-space:normal; }
+.biblelab-side.jwsd-ux-study > .biblelab-scroller { padding:12px 10px 24px; }
+.biblelab-side.jwsd-ux-study .biblelab-focus-workspace .jwsd-ux-study-heading { margin:0 0 8px; font-size:18px; font-weight:600; }
+.biblelab-side.jwsd-ux-study .jwsd-ux-resume { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.biblelab-side.jwsd-ux-study .jwsd-ux-resume button { flex:1 1 120px; white-space:normal; }
+.biblelab-side.jwsd-ux-study .biblelab-focus-search { margin-bottom:12px; }
 @container biblelab-panel (min-width:540px) {
-  .jwsd-ux-study > .jwsd-ux-nav.jwsd-ux-module-nav { grid-template-columns:repeat(6,minmax(0,1fr)); }
-  .jwsd-ux-study > .biblelab-scroller { padding:16px 20px 24px; }
+  .biblelab-side.jwsd-ux-study .biblelab-focus-nav { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  .biblelab-side.jwsd-ux-study > .biblelab-scroller { padding:16px 20px 24px; }
 }
+/* Polish the central dashboard without replacing its existing notes or actions. */
+.jwsd-theme .jwsd-home-grid { gap:16px; }
+.jwsd-theme .jwsd-tool-card { min-height:104px; padding:14px; }
+.jwsd-theme .jwsd-home-aside { gap:12px; }
+.jwsd-theme .jwsd-insight { padding:14px; }
