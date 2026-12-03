@@ -40,3 +40,15 @@
 .jwsd-theme .jwsd-tool-card { min-height:104px; padding:14px; }
 .jwsd-theme .jwsd-home-aside { gap:12px; }
 .jwsd-theme .jwsd-insight { padding:14px; }
+
+/* Alpha 9: a consistent control scale across the native spaces. */
+.jwsd-ux-root > .jwsd-ux-nav { padding:4px 6px; gap:4px; }
+.jwsd-ux-root > .jwsd-ux-nav .jwsd-ux-destination { min-height:32px; }
+.jwsd-ux-shortcuts { gap:3px; padding-top:3px; }
+.jwsd-ux-shortcuts .jwsd-ux-shortcut { min-height:32px; border-radius:6px; }
+.jwsd-ux-shortcuts .jwsd-ux-shortcut > span:first-child { display:inline-flex; align-items:center; }
+.jwsd-ux-shortcuts .jwsd-ux-shortcut svg { width:16px; height:16px; }
+.jwsd-ux-root > .jwsd-ux-nav button:disabled:not([aria-current="page"]) { opacity:.5; }
+.biblelab-side.jwsd-ux-study .biblelab-context-nav button:focus-visible,
+.biblelab-side.jwsd-ux-study .biblelab-tab:focus-visible,
+.jwsd-theme .jwsd-tool-card:focus-visible { outline:2px solid var(--interactive-accent); outline-offset:-2px; }
