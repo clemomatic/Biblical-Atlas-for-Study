@@ -78,7 +78,7 @@ test('Shortcuts use only native handlers and reflect actual selected tab',()=>{
   shadow.targets={'button[aria-label="Ouvrir la recherche globale"]':search,'[data-testid="timeline-view"] button[aria-label="À ce moment-là"]':moment};
   p._uxMount(root,'atlas-biblique');
   const tools=root.children[0].children[3];
-  assert.equal(tools.children.length,4);
+  assert.equal(tools.children.length,6);
   assert.equal(tools.children[0].getAttribute('aria-pressed'),'true');
   assert.equal(host.getAttribute('data-jwsd-shortcuts-ready'),'');
   tools.children[1].click();tools.children[3].click();tools.children[2].click();
@@ -98,4 +98,23 @@ test('Native study panel is not given a second launcher',()=>{
   p._uxMount(root,'bible-lab-sidebar');p._uxMount(root,'bible-lab-sidebar');
   assert.deepEqual(root.children,[header,tabs]);
   p._uxClear(root);assert.deepEqual(root.children,[header,tabs]);
+});
+
+test('Filter and layer shortcuts delegate to native controls and layers require map',()=>{
+  const p=plugin(), root=element(), host=element(), shadow=element();
+  host.className='atlas-obsidian-surface';host.shadowRoot=shadow;root.append(host);
+  const timeline=element('button'),map=element('button'),filters=element('button'),layers=element('button');
+  timeline.textContent='Frise';map.textContent='Carte';
+  timeline.setAttribute('aria-pressed','true');map.setAttribute('aria-pressed','false');
+  let clicked=[];
+  filters.click=()=>clicked.push('filters');layers.click=()=>clicked.push('layers');
+  shadow.matches={'nav[aria-label="Vue principale"] button':[timeline,map]};
+  shadow.targets={'button[aria-label="Déployer la légende"]':filters,'[data-testid="map-view"] button[aria-controls="atlas-map-layer-menu"]':layers};
+  p._uxMount(root,'atlas-biblique');
+  const buttons=root.children[0].children[3].children;
+  assert.equal(buttons[4].disabled,false);assert.equal(buttons[5].disabled,true);
+  buttons[4].click();assert.deepEqual(clicked,['filters']);
+  timeline.setAttribute('aria-pressed','false');map.setAttribute('aria-pressed','true');
+  p._uxRefresh(root);assert.equal(buttons[5].disabled,false);
+  buttons[5].click();assert.deepEqual(clicked,['filters','layers']);
 });
