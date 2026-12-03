@@ -21,7 +21,6 @@ MAP_RENDER_HELPER = """function jwsdDrawMapVector(canvas,tile,reference,factor=1
           const fill=name==="water"?"#a8cddf":name==="building"?"#d1cbc0":name==="landcover"?({wood:"#a9bda0",forest:"#a9bda0",grass:"#d6ddbd",sand:"#e7d8b7",wetland:"#b9d1c2",rock:"#c9c4b8",ice:"#edf1ef"}[kind]||"#dce1c7"):"#e5e0d6";
           ctx.globalAlpha=name==="water"?1:reference?(name==="building"?.8:.85):.3;
           ctx.fillStyle=fill;ctx.fill("evenodd");
-          if(name==="water"&&zoom>=7){ctx.globalAlpha=.7;ctx.strokeStyle="#719fb4";ctx.lineWidth=.55*ratio/factor;ctx.stroke()}
         }
         if(feature.type===2&&name==="waterway"){
           ctx.globalAlpha=.94;ctx.strokeStyle="#548ea8";
