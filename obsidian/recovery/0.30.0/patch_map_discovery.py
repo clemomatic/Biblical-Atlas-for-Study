@@ -1,6 +1,9 @@
 """Alpha 20: protect major places, selected context and route steps before clustering."""
-MAP_DISCOVERY_HELPER = """function jwsdMapProtected(place,zoom,selected,event,route,query,editing){
-  return Boolean(editing||query||place.id===selected?.id||event?.associatedLocationIds?.includes(place.id)||route?.associatedPlaceIds?.includes(place.id)||route?.points?.some(step=>step.placeId===place.id||(!step.placeId&&step.coordinates?.[0]===place.coordinates?.[0]&&step.coordinates?.[1]===place.coordinates?.[1]))||place.mapLabelLevel==="major"||(place.mapLabelLevel==="regional"&&zoom>=6));
+MAP_DISCOVERY_HELPER = """function jwsdMapContextPlace(place,selected,event,route){
+  return Boolean(place.id===selected?.id||event?.associatedLocationIds?.includes(place.id)||route?.associatedPlaceIds?.includes(place.id)||route?.points?.some(step=>step.placeId===place.id||(!step.placeId&&step.coordinates?.[0]===place.coordinates?.[0]&&step.coordinates?.[1]===place.coordinates?.[1])));
+}
+function jwsdMapProtected(place,zoom,selected,event,route,query,editing){
+  return Boolean(editing||query||jwsdMapContextPlace(place,selected,event,route)||place.mapLabelLevel==="major"||(place.mapLabelLevel==="regional"&&zoom>=6));
 }
 function jwsdMapGroups(places,project,zoom,protectedPlace){
   const anchors=[],groups=[],seen=new Set();
@@ -27,7 +30,7 @@ function jwsdMapGroups(places,project,zoom,protectedPlace){
   return {anchors,clusters};
 }
 function jwsdMapClusterPopup(group,onSelect){
-  const root=document.createElement("div");root.className="jwsd-map-cluster-list";
+  const root=document.createElement("div");root.className="jwsd-map-cluster-list";root.setAttribute("role","group");root.setAttribute("aria-label","Lieux à explorer");
   const title=document.createElement("strong");title.textContent=group.places.length+" lieux à explorer";root.append(title);
   for(const place of group.places){
     const button=document.createElement("button");button.type="button";button.textContent=place.name;
@@ -36,3 +39,27 @@ function jwsdMapClusterPopup(group,onSelect){
   return root;
 }
 """
+
+def patch_map_discovery(bundle: bytes) -> bytes:
+    s=bundle.decode()
+    def once(old,new):
+        nonlocal s
+        if s.count(old)!=1: raise ValueError(f'Map discovery anchor count {s.count(old)}: {old[:120]}')
+        s=s.replace(old,new,1)
+    once('if(a?.id!==ge.id&&!Rg(ge.startYear,ge.endYear,o)||i?.associatedLocationIds?.length&&!i.associatedLocationIds.includes(ge.id))return!1;const Te=ge.mapLabelLevel||"local",pa=i?.associatedLocationIds?.includes(ge.id)||!1;return!we&&a?.id!==ge.id&&!pa&&be<Sg[Te]?!1:we?',
+         'if(jwsdMapContextPlace(ge,a,i,n))return!0;if(!Rg(ge.startYear,ge.endYear,o)||i?.associatedLocationIds?.length&&!i.associatedLocationIds.includes(ge.id))return!1;return we?')
+    once('qe(re.length),re.sort((ge,Te)=>ge.id===a?.id?1:Te.id===a?.id?-1:0).forEach(ge=>{',
+         '''qe(re.length);const jwsdMap=M.current,jwsdGroups=jwsdMap?jwsdMapGroups(re,coords=>jwsdMap.project(coords,be),be,place=>jwsdMapProtected(place,be,a,i,n,we,y)):{anchors:re,clusters:[]};
+         for(const group of jwsdGroups.clusters){
+           const count=group.places.length,marker=Qt.marker(group.coordinates,{title:count+" lieux à explorer",alt:count+" lieux à explorer",keyboard:true,zIndexOffset:-500,icon:Qt.divIcon({className:"jwsd-map-cluster-host",html:'<span class="jwsd-map-cluster-count">+'+count+'</span>',iconSize:[32,32],iconAnchor:[16,16]})});
+           marker.bindPopup(()=>jwsdMapClusterPopup(group,place=>{jwsdMap.closePopup();d(place)}),{maxWidth:270});
+           marker.addTo(oe);
+         }
+         jwsdGroups.anchors.sort((ge,Te)=>ge.id===a?.id?1:Te.id===a?.id?-1:0).forEach(ge=>{''')
+    once('Re=be>=Sg[ta]||Te,Ve=',
+         'Re=ta==="major"||be>=Sg[ta]||jwsdMapContextPlace(ge,a,i,n)||!!we||!!y,Ve=')
+    once('Qt.marker(ge.coordinates,{draggable:!!y,title:y?',
+         'Qt.marker(ge.coordinates,{draggable:!!y,zIndexOffset:jwsdMapContextPlace(ge,a,i,n)?2000:ge.mapLabelLevel==="major"?1000:ge.mapLabelLevel==="regional"?500:0,title:y?')
+    once('Z.current[ge.id]=We})},[t,a,i,o,p,be,d,y])',
+         'Z.current[ge.id]=We})},[t,a,i,n,o,p,be,d,y])')
+    return (s+'\n'+MAP_DISCOVERY_HELPER+'\n').encode()
