@@ -23,15 +23,15 @@ function jwsdTerrainShade(source,width,height,z,tileY){
     const normal=Math.hypot(dx,dy,1);
     const illumination=(-dx*lightX-dy*lightY+lightZ)/normal;
     const delta=illumination-baseline;
-    if(delta<0){result[k]=45;result[k+1]=39;result[k+2]=30;result[k+3]=Math.min(104,-delta*150)}
-    else{result[k]=255;result[k+1]=250;result[k+2]=231;result[k+3]=Math.min(72,delta*190)}
+    if(delta<0){result[k]=45;result[k+1]=39;result[k+2]=30;result[k+3]=Math.min(72,-delta*110)}
+    else{result[k]=255;result[k+1]=250;result[k+2]=231;result[k+3]=Math.min(50,delta*135)}
   }
   return result;
 }
 """
 TERRAIN_LAYER = """class JwsdTerrainLayer extends Qt.GridLayer{
   constructor(service,online){
-    super({tileSize:256,maxNativeZoom:12,maxZoom:19,minZoom:7,pane:"tilePane",attribution:'<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener noreferrer">© Mapterhorn</a>'});
+    super({tileSize:256,maxNativeZoom:12,maxZoom:19,minZoom:7,pane:"tilePane",className:"jwsd-terrain-tile-layer",attribution:'<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener noreferrer">© Mapterhorn</a>'});
     this.service=service;this.online=online;
   }
   createTile(coords,done){
