@@ -15,6 +15,9 @@ def patch_timeline_composition(bundle: bytes) -> bytes:
          'className:"jwsd-tl-lane relative transition-[opacity,background-color] duration-200","data-jwsd-collapsed":Oe?"yes":"no",children:[I.jsxs("button"')
     once('!Oe&&I.jsx("div",{className:"relative transition-all duration-200",style:{height:',
          '!Oe&&I.jsx("div",{className:"jwsd-tl-lane-body relative transition-all duration-200",style:{height:')
+    # Centre the ruler tick on its date rather than placing its label's left edge there.
+    once('className:"absolute inset-y-0 flex flex-col items-center justify-between"',
+         'className:"jwsd-tl-ruler-tick absolute inset-y-0 flex flex-col items-center justify-between"')
     # Treat chapter colours and biblical-book frames as background context, not competing cards.
     once('className:"absolute inset-y-0 overflow-hidden transition-[filter,box-shadow] duration-200"',
          'className:"jwsd-tl-era absolute inset-y-0 overflow-hidden transition-[filter,box-shadow] duration-200"')
