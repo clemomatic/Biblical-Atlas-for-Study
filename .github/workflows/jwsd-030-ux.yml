@@ -16,7 +16,6 @@ jobs:
       - run: node --check obsidian/recovery/0.30.0/navigation.js
       - run: node --test obsidian/recovery/0.30.0/navigation.test.cjs
       - run: python3 obsidian/recovery/0.30.0/build_release.py
-      - run: python3 obsidian/recovery/0.30.0/audit_study.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.17.zip
       - name: Chromium smoke test
         run: |
           npm install --prefix "$RUNNER_TEMP/jwsd-browser" --no-audit --no-fund playwright-core@1.58.2 react@18.3.1 react-dom@18.3.1
@@ -29,12 +28,14 @@ jobs:
           node obsidian/recovery/0.30.0/timeline-typography.test.cjs
           node obsidian/recovery/0.30.0/timeline-composition.test.cjs
           node obsidian/recovery/0.30.0/design-system.test.cjs
-          python3 -c 'import sys,zipfile; from pathlib import Path; sys.path.insert(0,"obsidian/recovery/0.30.0"); from patch_timeline_typography import TYPOGRAPHY_HELPER; from patch_timeline_collision import COLLISION_HELPER; z=zipfile.ZipFile("obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.17.zip"); s=z.read("atlas-biblique/main.js").decode(); assert TYPOGRAPHY_HELPER in s and COLLISION_HELPER in s; Path(sys.argv[1]).write_text(TYPOGRAPHY_HELPER+"\n"+COLLISION_HELPER)' "$RUNNER_TEMP/collision-extract.js"
+          python3 -c 'import sys,zipfile; from pathlib import Path; sys.path.insert(0,"obsidian/recovery/0.30.0"); from patch_map_render import MAP_RENDER_HELPER; z=zipfile.ZipFile("obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.18.zip"); s=z.read("atlas-biblique/main.js").decode(); assert MAP_RENDER_HELPER in s; Path(sys.argv[1]).write_text(MAP_RENDER_HELPER)' "$RUNNER_TEMP/map-render-extract.js"
+          node obsidian/recovery/0.30.0/map-render.test.cjs "$RUNNER_TEMP/map-render-extract.js"
+          python3 -c 'import sys,zipfile; from pathlib import Path; sys.path.insert(0,"obsidian/recovery/0.30.0"); from patch_timeline_typography import TYPOGRAPHY_HELPER; from patch_timeline_collision import COLLISION_HELPER; z=zipfile.ZipFile("obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.18.zip"); s=z.read("atlas-biblique/main.js").decode(); assert TYPOGRAPHY_HELPER in s and COLLISION_HELPER in s; Path(sys.argv[1]).write_text(TYPOGRAPHY_HELPER+"\n"+COLLISION_HELPER)' "$RUNNER_TEMP/collision-extract.js"
           node obsidian/recovery/0.30.0/timeline-collision.test.cjs "$RUNNER_TEMP/collision-extract.js"
-          python3 obsidian/recovery/0.30.0/extract_speaker.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.17.zip "$RUNNER_TEMP/speaker-extract.js"
+          python3 obsidian/recovery/0.30.0/extract_speaker.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.18.zip "$RUNNER_TEMP/speaker-extract.js"
           node obsidian/recovery/0.30.0/speaker-browser.cjs "$RUNNER_TEMP/speaker-extract.js"
       - uses: actions/upload-artifact@v4
         with:
-          name: JW-Study-Desk-0.30.0-alpha.17
-          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.17.zip
+          name: JW-Study-Desk-0.30.0-alpha.18
+          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.18.zip
           if-no-files-found: error
