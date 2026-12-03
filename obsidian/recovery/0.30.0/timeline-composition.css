@@ -1,0 +1,68 @@
+/* Alpha 15.2 — one editorial canvas, not a series of independent coloured cards.
+   The native horizontal date origin is shared by the ruler, marks and guides. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-canvas-lanes {
+  padding:0!important;margin:0!important;display:block;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane {
+  margin:0!important;padding:5px 0 7px!important;
+  background:transparent!important;box-shadow:none!important;border:0!important;
+  border-bottom:1px solid var(--color-stone-light)!important;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane[data-jwsd-collapsed="yes"] {padding-bottom:2px!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane > .jwsd-tl-lane-heading {
+  margin-block:0 6px;padding:4px 10px 4px 0;left:12px;
+  min-height:30px;border:0!important;border-radius:4px;
+  background:var(--color-paper)!important;box-shadow:none!important;
+  text-align:left;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane > .jwsd-tl-lane-heading:hover {
+  background:var(--color-paper-muted)!important;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane .jwsd-tl-lane-name {
+  font-size:14px;font-weight:700;letter-spacing:-.02em;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane-body {margin:0;padding:0;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-ruler-tick {transform:translateX(-50%);}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-ruler-tick > span {white-space:nowrap;line-height:1.25;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane .jwsd-timeline-point {translate:-50% 0;}
+/* Calm context bands, with the original era and book positions unchanged. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-era {filter:saturate(.6);}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-book-frame {opacity:.55;}
+/* For default, certain bars the fill itself becomes the label surface.
+   Keep the neutral background for user colours or uncertain gradients. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane [data-jwsd-custom-color="no"][data-jwsd-fuzzy-start="no"][data-jwsd-fuzzy-end="no"] .jwsd-timeline-period-label {
+  background:transparent!important;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane .jwsd-timeline-period-label {
+  padding-inline:5px;max-width:100%;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane [data-testid="biographical-label"] {
+  border-inline-start:0!important;background:var(--color-paper)!important;
+  padding-inline:2px 6px;border-radius:3px;box-shadow:none!important;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane [data-testid="biographical-label"] .jwsd-tl-glyph {color:var(--tl-accent);}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane .jwsd-timeline-point-label {
+  background:var(--color-paper);border-radius:3px;padding-inline:2px;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-lane [data-jwsd-state="selected"] .jwsd-timeline-point-label {
+  background:var(--color-primary-soft);
+}
+/* Footer information is useful on demand, not a permanent second dashboard. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-footer {
+  padding:0 10px!important;max-height:min(34vh,240px);overflow:auto;
+  background:var(--color-paper-muted);color:var(--color-ink-soft);
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-footer-summary {
+  cursor:pointer;display:flex;align-items:center;gap:7px;min-height:30px;
+  font-size:11px;font-weight:650;list-style:none;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-footer-summary::-webkit-details-marker {display:none;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-footer-summary::after {content:"+";font-size:16px;margin-inline-start:auto;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-footer[open] .jwsd-tl-footer-summary::after {content:"−";}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-footer-count {font-weight:450;color:var(--color-ink-muted);}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-context-key {border-top:1px solid var(--color-stone-light);padding-top:4px;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-footer[open] {padding-bottom:8px!important;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-footer-summary:focus-visible {outline:2px solid var(--tl-selection);outline-offset:-2px;}
+@media (pointer:coarse) {
+  :host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-footer-summary {min-height:40px;}
+}
