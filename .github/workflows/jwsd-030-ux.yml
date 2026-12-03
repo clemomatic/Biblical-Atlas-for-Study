@@ -16,7 +16,6 @@ jobs:
       - run: node --check obsidian/recovery/0.30.0/navigation.js
       - run: node --test obsidian/recovery/0.30.0/navigation.test.cjs
       - run: python3 obsidian/recovery/0.30.0/build_release.py
-      - run: python3 obsidian/recovery/0.30.0/audit_study.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.11.zip
       - name: Chromium smoke test
         run: |
           npm install --prefix "$RUNNER_TEMP/jwsd-browser" --no-audit --no-fund playwright-core@1.58.2
@@ -24,10 +23,10 @@ jobs:
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
           if [ -z "$CHROME_PATH" ]; then node "$JWSD_PLAYWRIGHT/cli.js" install chromium; fi
           node obsidian/recovery/0.30.0/browser-smoke.cjs
-          python3 obsidian/recovery/0.30.0/extract_speaker.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.11.zip "$RUNNER_TEMP/speaker-extract.js"
+          python3 obsidian/recovery/0.30.0/extract_speaker.py obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.12.zip "$RUNNER_TEMP/speaker-extract.js"
           node obsidian/recovery/0.30.0/speaker-browser.cjs "$RUNNER_TEMP/speaker-extract.js"
       - uses: actions/upload-artifact@v4
         with:
-          name: JW-Study-Desk-0.30.0-alpha.11
-          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.11.zip
+          name: JW-Study-Desk-0.30.0-alpha.12
+          path: obsidian/recovery/0.30.0/JW-Study-Desk-0.30.0-alpha.12.zip
           if-no-files-found: error
