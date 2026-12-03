@@ -90,32 +90,12 @@ test('Shortcuts use only native handlers and reflect actual selected tab',()=>{
   assert.equal(host.getAttribute('data-jwsd-shortcuts-ready'),null);
 });
 
-test('Study panel gets six native modules after header, keeps native tabs',async()=>{
+
+test('Native study panel is not given a second launcher',()=>{
   const p=plugin(), root=element(), header=element(), tabs=element();
   header.className='biblelab-side-header';tabs.className='biblelab-tabs';
   root.append(header,tabs);
-  const calls=[];
-  p.openStudyDesk=async key=>calls.push(['desk',key]);
-  p.openDeskPanel=async cb=>cb({setTab:key=>calls.push(['panel',key])});
-  p.openVisualLibrary=async()=>calls.push(['library']);
-  p.openAtlas=async()=>calls.push(['atlas']);
-  p.openTalkStudio=async()=>calls.push(['talk']);
   p._uxMount(root,'bible-lab-sidebar');p._uxMount(root,'bible-lab-sidebar');
-  assert.equal(root.children.length,3);
-  assert.equal(root.children[0],header);
-  assert.equal(root.children[2],tabs);
-  const buttons=root.children[1].children;
-  assert.deepEqual(buttons.map(b=>b.getAttribute('data-jwsd-module')),['home','search','bible','library','atlas','talk']);
-  for(const button of buttons)await button.click();
-  assert.deepEqual(calls,[['desk','home'],['panel','wol'],['desk','bible'],['library'],['atlas'],['talk']]);
+  assert.deepEqual(root.children,[header,tabs]);
   p._uxClear(root);assert.deepEqual(root.children,[header,tabs]);
-});
-test('Unknown modules are omitted and no replacement of the original header occurs',()=>{
-  const p=plugin(), root=element(), header=element();
-  header.className='biblelab-side-header';root.append(header);
-  p.openAtlas=()=>{};
-  p._uxMount(root,'bible-lab-sidebar');
-  assert.equal(root.children.length,2);
-  assert.equal(root.children[1].children.length,1);
-  assert.equal(root.children[1].children[0].getAttribute('data-jwsd-module'),'atlas');
 });
