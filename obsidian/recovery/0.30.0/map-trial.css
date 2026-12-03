@@ -1,0 +1,37 @@
+/* Alpha 21.1 — quiet terrain and panel-aware label positions. */
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host .map-label[data-jwsd-offset="true"] {
+  top:50%;left:50%;bottom:auto;right:auto;
+  transform:translate(calc(-50% + var(--jwsd-label-x)),calc(-50% + var(--jwsd-label-y)));
+  text-align:center;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .map-label[data-jwsd-required="true"] {pointer-events:auto;cursor:pointer;}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-label-leader {
+  position:absolute;left:50%;top:50%;height:1px;transform-origin:0 50%;
+  background:#64748b;opacity:.65;pointer-events:none;z-index:-1;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host .map-label {
+  font-family:var(--jwsd-font);font-weight:550;letter-spacing:0;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host .map-label--major {
+  font-weight:750;letter-spacing:-.015em;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-terrain-tile-layer {opacity:.85;}
+/* Dark UI: soften and dim only the cartographic base, not historical routes, markers or labels.
+   Keep the elevation and water hierarchy rather than inverting all colours. */
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="map-view"] :is(.leaflet-tile-pane,.leaflet-atlasOfflineBase-pane) {
+  filter:brightness(.64) saturate(.72) contrast(.92);
+}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="map-view"] .leaflet-container {
+  background:#4d5355;
+}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host .map-label {
+  color:#f1f5f9;text-shadow:-1px -1px #26323b,1px -1px #26323b,-1px 1px #26323b,1px 1px #26323b,0 1px 4px #17212b;
+}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host .map-label--natural {color:#bde1f1;}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host[data-selected="true"] .map-label {color:#d1e9ff;}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol {
+  background:#242a33;color:color-mix(in srgb,var(--jwsd-map-symbol-color,#405871) 42%,#eaf1fa);
+  box-shadow:0 1px 3px #0005;
+}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-symbol-host[data-selected="true"] .jwsd-map-symbol {outline-color:#a4d5ff;}
+:host-context(.theme-dark):host([data-jwsd-atlas-ux]) [data-testid="map-view"] .jwsd-map-label-leader {background:#d0dde8;}
