@@ -44,4 +44,13 @@ def patch_context(bundle: bytes) -> bytes:
     # A concise index jumps to the already rendered native sections. No duplicated historical data.
     once('children:w?I.jsxs("div",{className:"space-y-8","aria-live":"polite",children:[w.isBroadPeriod',
          'children:w?I.jsxs("div",{className:"space-y-8","aria-live":"polite",children:[I.jsx("nav",{className:"jwsd-atlas-context-index","aria-label":"Sommaire historique",children:[["Personnes vivantes",w.peopleLiving.length],["Personnes actives",w.peopleActive.length],["Événements",w.events.length],["Présences documentées",w.presences.reduce((count,group)=>count+group.people.length,0)],["Connexions remarquables",w.connections.length]].map(([label,count])=>I.jsxs("button",{type:"button",className:"atlas-control",onClick:()=>{const section=Array.from(p.current?.querySelectorAll("section[aria-labelledby]")??[]).find(el=>el.getAttribute("aria-labelledby")==="snapshot-"+label.replace(/\\s/g,"-"));section?.scrollIntoView({block:"start"})},children:[label," · ",count]},label))}),w.isBroadPeriod')
+    # Escape in the historical dialog must not also close the underlying detail panel.
+    once('const re=ge=>{ge.key==="Escape"&&p()};return window.addEventListener("keydown",re)',
+         'const re=ge=>{if(ge.key!=="Escape")return;const root=R.current?.getRootNode();if(root?.querySelector(\'[role="dialog"][aria-modal="true"]\'))return;if(root?.host&&!ge.composedPath().includes(root.host))return;p()};return window.addEventListener("keydown",re)')
+    # Capture and restore the actual focused element, rather than its shadow host.
+    once('v.current=document.activeElement;const D=window.requestAnimationFrame(()=>g.current?.focus())',
+         'v.current=p.current?.getRootNode().activeElement??document.activeElement;const D=window.requestAnimationFrame(()=>g.current?.focus())')
+    # The close action is the same setter for the lifetime of the dialog, avoid resetting focus on every render.
+    once('v.current?.focus()}},[t,a]),$.useEffect(()=>{t&&y(null);',
+         'v.current?.focus()}},[t]),$.useEffect(()=>{t&&y(null);')
     return (s+'\n'+CONTEXT_HELPER+'\n').encode()
