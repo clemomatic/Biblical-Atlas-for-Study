@@ -49,7 +49,8 @@ MAP_RENDER_HELPER = """function jwsdDrawMapVector(canvas,tile,reference,factor=1
         labels.push({text,x,y,kind,name,rank:Number(p.rank||99)});
       }
     }
-    labels.sort((a,b)=>(a.name==="water_name"?0:a.name==="place"?1:2)-(b.name==="water_name"?0:b.name==="place"?1:2)||a.rank-b.rank||a.text.localeCompare(b.text));
+    const priority=l=>l.name==="water_name"?0:l.name==="place"?(l.kind==="city"?1:l.kind==="town"?2:3):4;
+    labels.sort((a,b)=>priority(a)-priority(b)||a.rank-b.rank||a.text.localeCompare(b.text));
     ctx.globalAlpha=1;ctx.textAlign="center";ctx.textBaseline="middle";
     for(const label of labels){
       const fontSize=(label.name==="water_name"?10:label.kind==="city"?12:10)*ratio;
