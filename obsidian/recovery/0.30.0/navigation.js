@@ -49,7 +49,7 @@
       const ws = this.app.workspace;
       this.registerEvent(ws.on('editor-menu',(menu,editor,view)=>this._uxNoteMenu(menu,editor,view)));
       this.addCommand?.({id:'study-note-selection',name:'Étudier la sélection de la note',editorCallback:(editor,view)=>void this._uxStudySelection(editor.getSelection(),view?.file)});
-      this.addCommand?.({id:'atlas-note-selection',name:'Rechercher la sélection dans l’Atlas flottant',editorCallback:(editor)=>void this._uxSearchAtlasSelection(editor.getSelection())});
+      this.addCommand?.({id:'atlas-note-selection',name:'Rechercher la sélection dans l’Atlas flottant',editorCallback:(editor,view)=>void this._uxSearchAtlasSelection(editor.getSelection(),view?.file)});
       const sync = () => this._uxSync();
       this.registerEvent(ws.on('layout-change', sync));
       this.registerEvent(ws.on('active-leaf-change', sync));
@@ -62,29 +62,35 @@
       if(selection.reference)menu.addItem(item=>item.setTitle('JWSD · Lire la référence').setIcon('book-open-text').onClick(()=>void this._uxStudySelection(selection.text,file)));
       if(selection.searchable){
         menu.addItem(item=>item.setTitle('JWSD · Préparer une recherche WOL').setIcon('search').onClick(()=>void this._uxStudySelection(selection.text,file,true)));
-        menu.addItem(item=>item.setTitle('JWSD · Explorer dans l’Atlas').setIcon('map').onClick(()=>void this._uxSearchAtlasSelection(selection.text)));
+        menu.addItem(item=>item.setTitle('JWSD · Explorer dans l’Atlas').setIcon('map').onClick(()=>void this._uxSearchAtlasSelection(selection.text,file)));
       }else if(!editor.getSelection().trim()){
-        menu.addItem(item=>item.setTitle('JWSD · Ouvrir l’Atlas flottant').setIcon('map').onClick(()=>void this.openStudyAtlas()));
+        menu.addItem(item=>item.setTitle('JWSD · Ouvrir l’Atlas flottant').setIcon('map').onClick(()=>void this.openStudyAtlas(undefined,file)));
       }
+    }
+    _uxRememberNote(file) {
+      const target=file||this.app.workspace.getActiveFile?.();
+      if(target?.extension==='md'||target?.path?.endsWith('.md'))this._uxNoteTargetPath=target.path;
     }
     async _uxStudySelection(text,file,forceSearch=false) {
       try {
         const item=this._uxNoteSelection(text);
         if(!item.searchable){new Notice('Sélectionne un mot, une référence ou un court extrait (240 caractères maximum).');return;}
+        this._uxRememberNote(file);
         const ok=item.reference&&!forceSearch?await this._uxReadNoteReference(item.text,file):await this._uxPrepareNoteSearch(item.text,file);
         if(!ok)new Notice('Impossible d’ouvrir cette étude.');
       }catch(error){console.error('JWSD étude depuis une note',error);new Notice('Impossible d’ouvrir cette étude.');}
     }
-    async _uxSearchAtlasSelection(text) {
+    async _uxSearchAtlasSelection(text,file) {
       try {
         const item=this._uxNoteSelection(text);
         if(!item.searchable){new Notice('Sélectionne un nom ou un court terme à rechercher.');return;}
-        await this.openStudyAtlas();
+        await this.openStudyAtlas(undefined,file);
         if(this._uxFloat&&!this._uxFloat.search(item.text))new Notice('Recherche Atlas indisponible.');
       }catch(error){console.error('JWSD recherche Atlas',error);new Notice('Impossible de rechercher dans l’Atlas.');}
     }
-    async openStudyAtlas(state) {
+    async openStudyAtlas(state,source) {
       try {
+        this._uxRememberNote(source);
         await this.ready;
         if(this._uxDisposed) return;
         if(this._uxFloat) {
@@ -339,7 +345,7 @@
       root.classList.remove('jwsd-ux-root', 'jwsd-ux-atlas', 'jwsd-ux-study');
     }
     onunload() {
-      this._uxDisposed=true;this._uxCloseAtlasFloat();
+      this._uxDisposed=true;this._uxDiscoveryModal?.close();this._uxCloseAtlasFloat();
       for (const [root, entry] of this._uxRoots || []) { this._uxDisconnect(root,entry); this._uxClear(root); }
       this._uxRoots?.clear();
       return super.onunload?.();
