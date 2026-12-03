@@ -1,0 +1,40 @@
+/* Alpha 16.1 — the same quiet vocabulary for discovery and actual overlapping records. */
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-coincident-count {
+  position:absolute;transform:translateX(-50%);z-index:45;
+  display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;
+  border:1px solid var(--tl-accent);border-radius:8px;
+  background:var(--color-paper);color:var(--color-ink);
+  font:650 11px/1 var(--tl-font,system-ui,sans-serif);
+  font-variant-numeric:tabular-nums;cursor:pointer;box-sizing:border-box;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is(.jwsd-tl-coincident-count,.jwsd-tl-discovery-count):is(:hover,:focus-visible) {
+  background:var(--color-primary-soft);color:var(--color-primary-dark);border-color:var(--tl-selection);
+  outline:2px solid var(--tl-selection);outline-offset:2px;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-dialog {
+  box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:min(65vh,480px);
+  margin:auto;padding:0;border:1px solid var(--color-stone);border-radius:12px;
+  background:var(--color-paper);color:var(--color-ink);box-shadow:0 16px 48px #0005;
+  font-family:var(--tl-font,system-ui,sans-serif);overflow:auto;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-dialog::backdrop {background:#11182766;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-header {
+  position:sticky;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  background:var(--color-paper);border-bottom:1px solid var(--color-stone-light);padding:16px;z-index:1;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-header h2 {margin:0;font-size:17px;font-weight:700;letter-spacing:-.02em;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-header p {margin:4px 0 0;font-size:12px;color:var(--color-ink-muted);}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-list {padding:4px 12px 12px;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-entry {
+  display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:9px 5px;
+  border:0;border-bottom:1px solid var(--color-stone-light);background:transparent;
+  color:var(--color-ink);text-align:left;cursor:pointer;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-entry > span:nth-child(2) {flex:1;min-width:0;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-entry strong {display:block;font-size:13px;font-weight:650;line-height:1.35;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-entry small {display:block;font-size:11px;color:var(--color-ink-muted);margin-top:3px;}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-entry:hover {background:var(--color-paper-muted);}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-discovery-entry:focus-visible {outline:2px solid var(--tl-selection);outline-offset:-2px;border-radius:4px;}
+@media (prefers-reduced-motion:reduce) {
+  :host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is(.jwsd-timeline-item,.jwsd-tl-lane,.jwsd-tl-lane-body,.jwsd-timeline-point,.jwsd-timeline-period,.jwsd-timeline-period-label) {transition:none!important;}
+}
