@@ -34,7 +34,8 @@
 :host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-person-name {
   font-size:13px;font-weight:700;min-width:0;flex:0 1 auto;letter-spacing:-.015em;
 }
-:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-date {
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-tl-date,
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] .jwsd-timeline-period-label .jwsd-tl-date {
   color:var(--color-ink-muted)!important;font-size:10px!important;font-weight:450!important;
   font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   min-width:0;max-width:38%;flex:0 3 auto;padding-inline-start:5px;
