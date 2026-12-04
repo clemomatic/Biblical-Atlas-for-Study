@@ -1,0 +1,71 @@
+/* Actual extracted native renderer + CSS, not a biography stub. */
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:['--no-sandbox']});
+ try{
+  const page=await browser.newPage({viewport:{width:1280,height:850}});
+  const errors=[];page.on('pageerror',err=>errors.push(String(err)));
+  const modules=path.dirname(path.dirname(require.resolve(process.env.JWSD_PLAYWRIGHT)));
+  const nav=fs.readFileSync(__dirname+'/navigation.js','utf8');
+  assert.ok(JSON.parse(nav.match(/const ATLAS_STYLE = (".*");\n/)[1]).includes(fs.readFileSync(__dirname+'/timeline-dark.css','utf8')));
+  await page.setContent('<style>body{margin:0;--background-primary:#faf9f6;--font-interface:system-ui}.theme-dark{--background-primary:#181d25}</style><div id="pane" style="width:800px;height:760px"><div class="atlas-obsidian-surface"></div></div>');
+  await page.addScriptTag({path:path.join(modules,'react/umd/react.production.min.js')});
+  await page.addScriptTag({path:path.join(modules,'react-dom/umd/react-dom.production.min.js')});
+  await page.addScriptTag({content:'const $=React,I={jsx:(tag,props,key)=>React.createElement(tag,{...props,key}),jsxs:(tag,props,key)=>React.createElement(tag,{...props,key})};const Ea=y=>String(y),ht=span=>({yearMin:span.start.year,yearMax:span.end.year}),ii=y=>y,bm=e=>e.historicalPersonLaneId||"people";const tu=new Map([["people",{id:"people",color:"#174b32",softColor:"#dfe9df"}],["prophets",{id:"prophets",color:"#283a5d",softColor:"#dbe4f3"}],["judah-kings",{id:"judah-kings",color:"#532a2a",softColor:"#efd9d5"}]]);window.module={exports:class{}};window.require=()=>({Notice:class{},setIcon(){}});\n'+fs.readFileSync(process.argv[2],'utf8')+'\n'+nav});
+  await page.evaluate(()=>{
+    const pane=document.querySelector('#pane'),host=pane.querySelector('.atlas-obsidian-surface');
+    const shadow=host.attachShadow({mode:'open'}),style=document.createElement('style');style.textContent=CN();shadow.append(style);
+    const mount=document.createElement('div');mount.className='atlas-obsidian-mount';shadow.append(mount);
+    const plugin=new module.exports(),entry={outer:{disconnect(){}},inner:null,resize:null,shadow:null,frame:null};
+    plugin._uxAtlas(pane);plugin._uxWatchShadow(pane,entry);
+    window.testPlugin=plugin;window.testEntry=entry;window.testPane=pane;
+    const event=(id,text,start,end,extra={})=>({id,text,startYear:start,endYear:end,startPos:start,endPos:end,isPoint:start===end,...extra});
+    const rec=(e,startX,endX)=>({primaryEvent:e,startX,endX});
+    const span=(type,start,end)=>({id:type,type,label:type,span:{start:{year:start},end:{year:end},displayLabel:start+'–'+end},certainty:'certain'});
+    const bio=(id,kind,color)=>rec(event(id,'Personnage '+id,10,90,{historicalPersonId:id,historicalPersonSpanKind:'lifespan',historicalPersonLaneId:kind,defaultColor:color,historicalActivityPeriods:[span('reign',15,30),span('prophecy',33,44),span('ministry',45,52),span('office',55,64),span('journey',66,74),span('imprisonment',75,79)]}),25,650);
+    const rows=[{categoryName:'Événements',semanticKind:'point',semanticLaneId:'point-history',events:[rec(event('selected','Événement majeur',20,20,{timelineLevel:'overview',defaultColor:'#000000'}),100,100)]},{categoryName:'Règnes',semanticKind:'period',semanticLaneId:'period-reigns',events:[rec(event('reign','Règne documenté',10,90,{defaultColor:'#101010'}),60,660)]},{categoryName:'Personnages',biographyLaneId:'people',events:[bio('p','people','#123123'),bio('q','prophets','#171717'),bio('r','judah-kings','#321010')]}];
+    const root=ReactDOM.createRoot(mount);
+    window.paint=()=>ReactDOM.flushSync(()=>root.render(React.createElement('div',{'data-testid':'timeline-view',style:{width:800,height:720}},React.createElement('div',{className:'jwsd-tl-mobile-toolbar'},React.createElement('button',{className:'atlas-control','aria-pressed':true},'Actif'),React.createElement('select',{'aria-label':'Échelle'},React.createElement('option',null,'Étude'))),React.createElement(jwsdNewTimelineCanvas,{eras:[{id:'a',name:'Période historique',startPos:0,endPos:100}],books:[rec(event('book','Livre biblique',15,90),100,680)],lanes:rows,ticks:[{position:10,label:'607 av. n. è.'},{position:50,label:'567 av. n. è.'}],viewport:{startX:0,endX:800},toX:x=>x*7,selected:'selected',compact:false,closed:new Set(),onToggle:()=>{},onSelect:()=>{},onHover:()=>{},onGroup:()=>{},personName:e=>e.text,related:new Map(),probe:null,discovery:[],onDiscover:()=>{}}))));
+    paint();
+    window.mode=()=>host.dataset.jwsdTheme;
+    window.readContrast=()=>{
+      const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+      const rgb=color=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3)};
+      const lum=rgb=>rgb.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+      const ratio=(a,b)=>{const x=lum(rgb(a)),y=lum(rgb(b));return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+      const st=e=>getComputedStyle(e),canvas=shadow.querySelector('.jwsd-new-tl-canvas'),bg=st(canvas).backgroundColor;
+      const names=[...shadow.querySelectorAll('.jwsd-new-tl-point-name,.jwsd-new-tl-label-text,.jwsd-tl-person-name,.jwsd-new-tl-heading > span:first-of-type,.jwsd-new-tl-tick > span,.jwsd-new-tl-era-item span')].map(e=>[e.textContent,ratio(st(e).color,e.closest('.jwsd-new-tl-era')?st(e.closest('.jwsd-new-tl-era')).backgroundColor:e.closest('.jwsd-new-tl-axis')?st(e.closest('.jwsd-new-tl-axis')).backgroundColor:bg)]);
+      const ribbons=[...shadow.querySelectorAll('.jwsd-timeline-life')].map(e=>ratio(st(e).borderTopColor,bg));
+      const bars=[...shadow.querySelectorAll('.jwsd-new-tl-dot,.jwsd-new-tl-interval')].map(e=>ratio(st(e).borderBottomColor,bg));
+      const activities=[...shadow.querySelectorAll('[data-jwsd-activity]')].map(e=>[e.dataset.jwsdActivity,ratio(st(e).borderTopColor,bg)]);
+      const selected=shadow.querySelector('[data-event-id="selected"]'),control=shadow.querySelector('.atlas-control'),select=shadow.querySelector('select');
+      const lanes=[...shadow.querySelectorAll('.jwsd-new-tl-lane')].map(e=>({bg:st(e).backgroundColor,shadow:st(e).boxShadow}));
+      return {bg,names,ribbons,bars,activities,lanes,selection:ratio(st(selected).outlineColor,bg),control:ratio(st(control).color,st(control).backgroundColor),select:ratio(st(select).color,st(select).backgroundColor),book:st(shadow.querySelector('[data-timeline-kind="books"] .jwsd-new-tl-interval')).backgroundColor};
+    };
+  });
+  assert.equal(await page.evaluate(()=>mode()),'light');
+  await page.evaluate(()=>document.body.classList.add('theme-dark'));
+  await page.waitForFunction(()=>mode()==='dark');
+  const dark=await page.evaluate(()=>readContrast());
+  assert.equal(dark.bg,'rgb(24, 29, 37)');
+  assert.ok(dark.names.length>=10&&dark.ribbons.length===3&&dark.activities.length===18,JSON.stringify(dark));
+  for(const [name,value] of dark.names)assert.ok(value>=4.5,name+' '+value);
+  for(const value of [...dark.ribbons,...dark.bars,...dark.activities.map(x=>x[1]),dark.selection])assert.ok(value>=3,JSON.stringify(dark));
+  assert.ok(dark.control>=4.5&&dark.select>=4.5,JSON.stringify(dark));
+  assert.ok(dark.lanes.every(l=>l.bg===dark.bg&&l.shadow==='none'));
+  assert.equal(dark.book,'rgba(0, 0, 0, 0)');
+  await page.evaluate(()=>{document.body.classList.remove('theme-dark');document.body.classList.add('theme-light')});
+  await page.waitForFunction(()=>mode()==='light');
+  assert.equal((await page.evaluate(()=>readContrast())).bg,'rgb(250, 249, 246)');
+  await page.evaluate(()=>{document.body.classList.remove('theme-light');document.body.style.setProperty('--background-primary','#181d25')});
+  await page.waitForFunction(()=>mode()==='dark');
+  assert.equal((await page.evaluate(()=>readContrast())).bg,dark.bg);
+  await page.evaluate(()=>{testPlugin._uxDisconnect(testPane,testEntry);testPlugin._uxClear(testPane)});
+  assert.equal(await page.evaluate(()=>mode()),undefined);
+  assert.deepEqual(errors,[]);
+  console.log('Dark timeline: actual native biography renderer and CSS, '+dark.names.length+' text contrasts >= 4.5:1, '+(dark.ribbons.length+dark.bars.length+dark.activities.length)+' graphic contrasts >= 3:1, active controls, neutral lanes, theme switching and fallback passed. '+JSON.stringify(dark));
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});
