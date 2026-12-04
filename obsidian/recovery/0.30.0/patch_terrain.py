@@ -30,14 +30,15 @@ function jwsdTerrainShade(source,width,height,z,tileY){
 }
 """
 TERRAIN_LAYER = """class JwsdTerrainLayer extends Qt.GridLayer{
-  constructor(service,online){
-    super({tileSize:256,maxNativeZoom:12,maxZoom:19,minZoom:7,pane:"tilePane",className:"jwsd-terrain-tile-layer",attribution:'<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener noreferrer">© Mapterhorn</a>'});
-    this.service=service;this.online=online;
+  constructor(service,online,report){
+    super({tileSize:256,maxNativeZoom:12,maxZoom:19,minZoom:3,pane:report?"atlasTerrain":"tilePane",className:"jwsd-terrain-tile-layer",attribution:'<a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener noreferrer">© Mapterhorn</a>'});
+    this.service=service;this.online=online;this.report=report;
   }
   createTile(coords,done){
     const output=document.createElement("canvas");
     output.width=output.height=512;output.style.width=output.style.height="256px";
-    const finish=()=>done(void 0,output);
+    let drawn=false,finished=false;
+    const finish=()=>{if(finished)return;finished=true;this.report?.(drawn);done(void 0,output)};
     this.service.tileWithFallback({...coords,kind:"terrain"},this.online).then(result=>{
       if(!result){finish();return}
       const url=URL.createObjectURL(new Blob([result.buffer],{type:"image/webp"})),image=new Image();
@@ -52,7 +53,8 @@ TERRAIN_LAYER = """class JwsdTerrainLayer extends Qt.GridLayer{
           pixels.data.set(jwsdTerrainShade(pixels.data,512,512,result.z,result.y));
           ctx.putImageData(pixels,0,0);
           const factor=2**(coords.z-result.z),size=512/factor;
-          output.getContext("2d")?.drawImage(source,(coords.x-result.x*factor)*size,(coords.y-result.y*factor)*size,size,size,0,0,512,512);
+          const dest=output.getContext("2d");if(!dest)return;
+          dest.drawImage(source,(coords.x-result.x*factor)*size,(coords.y-result.y*factor)*size,size,size,0,0,512,512);drawn=true;
         }catch{/* Original Natural Earth layer remains underneath. */}
         finally{URL.revokeObjectURL(url);finish()}
       };
@@ -72,7 +74,8 @@ def patch_terrain(bundle: bytes) -> bytes:
     once('class hk{constructor(e,a){this.app=e,this.folder=a',
          TERRAIN_LAYER+'class hk{constructor(e,a){this.app=e,this.folder=a')
     once('...i==="natural-relief"?[new Ik(this,n)]:[],new mk(this,n,i==="light-map")',
-         '...i==="natural-relief"?[new Ik(this,n),new JwsdTerrainLayer(this,n)]:[],new mk(this,n,i==="light-map")')
+         '...i==="natural-relief"||i==="terrain-detail"?[new Ik(this,n)]:[],new mk(this,n,i==="light-map"),...i==="terrain-detail"?[new JwsdTerrainLayer(this,n,report)]:[]')
+    once('this.createLayer=(i,n)=>Qt.layerGroup','this.createLayer=(i,n,report)=>Qt.layerGroup')
     once('const l=e.kind==="vector"?o.version:"natural-earth-2",d=this.path(\x60tiles/\x24{l}/\x24{e.z}/\x24{n}/\x24{e.y}.\x24{e.kind==="vector"?"pbf":"png"}\x60)',
          'const l=e.kind==="vector"?o.version:e.kind==="terrain"?"mapterhorn-dem-1":"natural-earth-2",d=this.path(\x60tiles/\x24{l}/\x24{e.z}/\x24{n}/\x24{e.y}.\x24{e.kind==="vector"?"pbf":e.kind==="terrain"?"webp":"png"}\x60)')
     once(':\x60https://tiles.openfreemap.org/natural_earth/ne2sr/\x24{e.z}/\x24{n}/\x24{e.y}.png\x60,h=await Y.requestUrl',
