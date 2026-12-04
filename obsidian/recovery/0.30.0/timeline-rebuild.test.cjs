@@ -1,0 +1,92 @@
+/* Actual new canvas, not a reconstruction of its markup. */
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:['--no-sandbox']});
+ try{
+  const page=await browser.newPage({viewport:{width:1280,height:850}});
+  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  const modules=path.dirname(path.dirname(require.resolve(process.env.JWSD_PLAYWRIGHT)));
+  const css=JSON.parse(fs.readFileSync(__dirname+'/navigation.js','utf8').match(/const ATLAS_STYLE = (".*");\n/)[1]);
+  assert.ok(css.includes(fs.readFileSync(__dirname+'/timeline-rebuild.css','utf8')));
+  await page.setContent('<div id="atlas" data-jwsd-atlas-ux></div>');
+  await page.addScriptTag({path:path.join(modules,'react/umd/react.production.min.js')});
+  await page.addScriptTag({path:path.join(modules,'react-dom/umd/react-dom.production.min.js')});
+  await page.addScriptTag({content:'const I={jsx:(tag,props,key)=>React.createElement(tag,{...props,key}),jsxs:(tag,props,key)=>React.createElement(tag,{...props,key})};const Ea=y=>String(y);function jD({label,width}){return I.jsx("div",{style:{width,height:44},"data-testid":"biographical-ribbon",children:label})}\n'+fs.readFileSync(process.argv[2],'utf8')});
+  await page.evaluate(css=>{
+    const sh=document.querySelector('#atlas').attachShadow({mode:'open'});
+    sh.innerHTML='<div data-testid="timeline-view"><div id="scroll" style="overflow:auto;height:660px;width:760px"><div id="app" style="width:1600px"></div></div></div>';
+    const style=document.createElement('style');style.textContent=css;sh.append(style);
+    const record=(id,text,start,end,extra={})=>({startX:start,endX:end,primaryEvent:{id,text,startYear:start,endYear:end,isPoint:start===end,...extra}});
+    const books=Array.from({length:24},(_,i)=>record('book'+i,'Livre '+i,290+i*2,430+i*4));
+    const points=[record('major','Événement majeur',320,320,{timelineLevel:'overview'}),record('selected','Événement choisi',320,320),...Array.from({length:12},(_,i)=>record('e'+i,'Épisode '+i,320+i,320+i))];
+    const periods=[record('reign1','Règne A',280,550),record('reign2','Règne B',350,610),record('reign3','Règne C',390,680,{certainty:'possible',fuzzyEnd:true})];
+    const person=[record('person','Personnage A',300,750,{historicalPersonId:'p',historicalPersonSpanKind:'lifespan'})];
+    const lanes=[{categoryName:'Événements',semanticKind:'point',semanticLaneId:'point-history',events:points},{categoryName:'Règnes',semanticKind:'period',semanticLaneId:'period-reigns',events:periods},{categoryName:'Personnages',biographyLaneId:'people',events:person}];
+    window.fixture={books,points,periods,person,lanes};
+    window.chosen=null;window.group=null;
+    const mount=sh.querySelector('#app');
+    const root=ReactDOM.createRoot(mount);
+    window.renderTrial=(scale,width,dark)=>{
+      document.body.classList.toggle('theme-dark',dark);
+      sh.querySelector('#scroll').style.width=width+'px';
+      const project=rows=>rows.map(r=>({...r,startX:r.startX*scale,endX:r.endX*scale}));
+      const view={startX:Math.max(0,320*scale-width/2),endX:Math.max(0,320*scale-width/2)+width};
+      mount.style.width=Math.max(1600,900*scale)+'px';
+      sh.querySelector('#scroll').scrollLeft=view.startX;
+      function App(){
+        const [closed,setClosed]=React.useState(new Set());
+        return React.createElement(jwsdNewTimelineCanvas,{eras:[{id:'era1',name:'Première période',startPos:0,endPos:500},{id:'era2',name:'Deuxième période',startPos:500,endPos:900}],books:project(books),lanes:lanes.map(l=>({...l,events:project(l.events)})),ticks:[{position:200,label:'200'},{position:300,label:'300'},{position:400,label:'400'}],viewport:view,toX:x=>x*scale,selected:'selected',compact:scale<1,closed,onToggle:key=>setClosed(old=>{const next=new Set(old);next.has(key)?next.delete(key):next.add(key);return next}),onSelect:e=>window.chosen=e.id,onHover:()=>{},onGroup:events=>window.group=events.map(e=>e.id),personName:e=>e.text,related:new Map(),probe:null,discovery:[],onDiscover:()=>{}});
+      }
+      ReactDOM.flushSync(()=>root.render(React.createElement(App)));
+    };
+  },css);
+  const model=await page.evaluate(()=>{
+    const {books,points,periods}=fixture;
+    const results=[];
+    for(const scale of [.15,.5,1,4,12]){
+      for(const rows of [books,points,periods]){
+        const source=rows.map(r=>({...r,startX:r.startX*scale,endX:r.endX*scale}));
+        const before=JSON.stringify(source),layout=jwsdNewTimelineLayout(source,{selected:'selected',compact:scale<1,book:rows===books});
+        const found=layout.items.flatMap(x=>x.group?x.events.map(e=>e.id):[x.id]);
+        const overlaps=layout.items.some((a,i)=>layout.items.slice(i+1).some(b=>a.track===b.track&&a.left<b.right&&b.left<a.right));
+        results.push({scale,immutable:before===JSON.stringify(source),overlaps,count:found.length,unique:new Set(found).size,expected:source.length,selected:rows!==points||layout.items.some(x=>x.id==='selected'&&!x.group),major:rows!==points||layout.items.some(x=>x.id==='major'&&!x.group)});
+      }
+    }
+    return results;
+  });
+  for(const r of model){assert.ok(r.immutable);assert.ok(!r.overlaps);assert.equal(r.count,r.expected);assert.equal(r.unique,r.expected);assert.ok(r.selected&&r.major)}
+  for(const scale of [.15,1,4])for(const width of [360,760,1200])for(const dark of [false,true]){
+    await page.evaluate(([s,w,d])=>renderTrial(s,w,d),[scale,width,dark]);
+    assert.equal(await page.locator('.jwsd-tl-book-frame').count(),0);
+    assert.equal(await page.locator('[class*="era-wash"]').count(),0);
+    assert.equal(await page.locator('.jwsd-new-tl-lane[data-timeline-kind="books"]').count(),1);
+    assert.equal(await page.locator('[data-event-id="selected"]').count(),1);
+    assert.equal(await page.locator('[data-event-id="major"]').count(),1);
+    const actual=await page.locator('.jwsd-new-tl-canvas').evaluate(el=>{
+      const lanes=[...el.querySelectorAll('.jwsd-new-tl-lane')];
+      const boxes=lanes.map(l=>l.getBoundingClientRect());
+      const collisions=lanes.some(l=>{
+        const nodes=[...l.querySelectorAll('.jwsd-new-tl-track > button,.jwsd-new-tl-track > .jwsd-new-tl-group')];
+        return nodes.some((a,i)=>nodes.slice(i+1).some(b=>{const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return Math.min(x.right,y.right)-Math.max(x.left,y.left)>1&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>1}));
+      });
+      return {bg:getComputedStyle(el).backgroundColor,collisions,stacked:boxes.every((r,i)=>i===0||r.top>=boxes[i-1].bottom-.5)};
+    });
+    assert.ok(actual.stacked);assert.ok(!actual.collisions,JSON.stringify({scale,width,dark,actual}));assert.equal(actual.bg,dark?'rgb(21, 25, 31)':'rgb(250, 249, 246)');
+  }
+  await page.evaluate(()=>renderTrial(.15,760,false));
+  const books=page.locator('.jwsd-new-tl-lane[data-timeline-kind="books"]');
+  await books.getByRole('button',{name:/Livres bibliques/}).click();
+  assert.equal(await books.locator('.jwsd-new-tl-track').count(),0);
+  await books.getByRole('button',{name:/Livres bibliques/}).click();
+  assert.equal(await books.locator('.jwsd-new-tl-track').count(),1);
+  await page.locator('[data-event-id="selected"]').click();
+  assert.equal(await page.evaluate(()=>window.chosen),'selected');
+  await page.locator('.jwsd-new-tl-lane[data-timeline-kind="point"] .jwsd-new-tl-count').first().click();
+  assert.ok((await page.evaluate(()=>window.group)).length>=2);
+  assert.deepEqual(errors,[]);
+  console.log('Rebuilt timeline: 15 interval models, 18 React/browser render configurations, exact record coverage, no lane overlap, protected major/selected events, theme, collapse and selection passed.');
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});
