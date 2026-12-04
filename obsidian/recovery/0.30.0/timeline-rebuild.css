@@ -82,3 +82,26 @@
 :host([data-jwsd-atlas-ux]) .jwsd-new-tl-more button {min-height:26px;white-space:normal;font-size:11px;font-weight:550;box-shadow:none;background:var(--jwsd-surface);color:var(--jwsd-muted);border:0;border-radius:4px;padding:3px 6px;}
 :host([data-jwsd-atlas-ux]) .jwsd-new-tl-more .jwsd-new-tl-more-button {border:1px solid var(--jwsd-line);}
 :host([data-jwsd-atlas-ux]) .jwsd-new-tl-more button:hover {color:var(--jwsd-accent-strong);background:var(--jwsd-active);}
+
+/* Alpha 33 — typography follows the historical object, not the software control. */
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-heading {font-size:12px;letter-spacing:.015em;font-weight:650;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-heading > span:first-of-type {text-transform:uppercase;letter-spacing:.045em;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-heading small {font-size:10px;font-weight:550;padding:1px 5px;border-radius:4px;background:var(--jwsd-raised);}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-lane {padding-top:8px;padding-bottom:10px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item {height:29px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item[data-level="major"] .jwsd-new-tl-point-name {font-weight:750;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item[data-level="major"] .jwsd-new-tl-dot {background:var(--tl-lane-ink);box-shadow:inset 0 0 0 2px var(--jwsd-surface);}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item[aria-pressed="true"] .jwsd-new-tl-point-name {color:var(--jwsd-accent-strong);font-weight:700;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-point-name {letter-spacing:-.01em;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item.is-period .jwsd-new-tl-interval {top:21px;bottom:2px;border-radius:3px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item.is-period .jwsd-new-tl-period-name {top:1px;line-height:18px;font-size:12px;font-weight:600;gap:6px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-lane[data-timeline-kind="books"] .jwsd-new-tl-item.is-period .jwsd-new-tl-interval {top:18px;bottom:2px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-lane[data-timeline-kind="books"] .jwsd-new-tl-period-name {font-style:italic;font-weight:500;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-continuation {font-size:17px;line-height:1;font-weight:650;color:var(--jwsd-muted);flex:none;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item.is-person {height:48px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item.is-person [data-testid="biographical-label"] {background:var(--jwsd-surface)!important;color:var(--jwsd-text)!important;border:0!important;box-shadow:none!important;padding-left:2px;backdrop-filter:none;font-size:13px;font-weight:650;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item.is-person [data-testid="biographical-label"] .jwsd-tl-glyph {opacity:.8;width:13px;height:13px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item.is-person .jwsd-timeline-life {height:9px!important;top:23px!important;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item.is-person[data-continuation="yes"] [data-testid="biographical-label"]::before {content:"‹";color:var(--jwsd-muted);font-size:16px;margin-right:4px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-lane[data-timeline-kind="biography"] .jwsd-new-tl-heading {color:var(--jwsd-text);}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-more {margin-top:5px;gap:6px;}
