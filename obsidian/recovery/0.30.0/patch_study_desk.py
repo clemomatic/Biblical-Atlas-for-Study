@@ -18,7 +18,7 @@ function jwsdDeskStore(host){
   store={get:()=>state,subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},set(patch){
     const next=jwsdDeskState({...state,...patch});
     if(JSON.stringify(next)===JSON.stringify(state))return;
-    state=next;host.jwsdDeskContext=next;for(const fn of listeners)fn();
+    state=next;host.jwsdDeskContext=next;if(next.path)host._uxNoteTargetPath=next.path;else if("path" in patch)host._uxNoteTargetPath=null;for(const fn of [...listeners])fn();
     // Existing serialized data queue; never write a second private knowledge base.
     Promise.resolve().then(()=>host.enqueuePluginData?.()).catch(error=>{console.error("JWSD context",error);new Y.Notice("Le contexte d’étude n’a pas pu être sauvegardé.")});
   }};
@@ -29,7 +29,7 @@ function jwsdDeskActive(host){return jwsdDeskFile(host,jwsdDeskStore(host).get()
 EN.prototype.jwsdActivateStudy=function(file){
   if(!(file instanceof Y.TFile)||file.extension!=="md")return false;
   const store=jwsdDeskStore(this),state=store.get();
-  store.set({path:file.path,recent:[file.path,...state.recent.filter(p=>p!==file.path)],entity:null});
+  store.set({path:file.path,recent:[file.path,...state.recent.filter(p=>p!==file.path)],entity:state.path===file.path?state.entity:null});
   this._uxNoteTargetPath=file.path;return true;
 };
 EN.prototype.jwsdResumeStudy=async function(path){
