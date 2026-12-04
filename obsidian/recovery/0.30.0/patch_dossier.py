@@ -60,6 +60,7 @@ function jwsdFitPeriod(start,end,min,span,width){
 }
 function jwsdFitEvent(event){
   if(!event||event.historicalOpenStart||event.historicalOpenEnd)return null;
+  const raw=jwsdRecordFor(event,null);if(raw&&!Number.isFinite(raw.startYear))return null;
   if(!Number.isFinite(event.startPos))return null;
   const end=event.isPoint?event.startPos:event.endPos;
   return Number.isFinite(end)&&end>=event.startPos?{start:event.startPos,end}:null;
@@ -81,10 +82,10 @@ function jwsdEvidenceMarkdown(record,title,event){
   return lines.join("\n");
 }
 function jwsdDossier({entity,person,title,event,events,people,places,relations,onFit,onEvent,onPerson,onPlace,onInsert,onRelations,onReferences}){
-  const record=jwsdRecordFor(entity,person),profile=jwsdDatingProfile(record,event||entity);
+  const record=jwsdRecordFor(entity,entity===person?person:null),profile=jwsdDatingProfile(record,event||entity);
   const refs=[...new Set((record?.citedReferences||[]).filter(r=>r!=="Atlas actuel"))];
   const urls=[...new Set(record?.sourceUrls||[])].map(jwsdEvidenceUrl).filter(Boolean);
-  const fit=jwsdFitEvent(event),bounds=fit?[fit.start,fit.end]:null;
+  const fit=onFit&&jwsdFitEvent(event),bounds=fit?[fit.start,fit.end]:null;
   const around=bounds?(events||[]).filter(e=>e.id!==event.id&&Number.isFinite(e.startPos)&&Number.isFinite(e.endPos)&&!e.historicalOpenStart&&!e.historicalOpenEnd&&e.startPos<=bounds[1]&&e.endPos>=bounds[0]).sort((a,b)=>a.startPos-b.startPos):[];
   const linked=(entity?.associatedLocationIds||person?.associatedLocationIds||[]).map(id=>(places||[]).find(p=>p.id===id)).filter(Boolean);
   return I.jsxs("section",{className:"jwsd-study-dossier",children:[
@@ -144,6 +145,7 @@ def patch_dossier(bundle:bytes)->bytes:
         assert s.count(a)==1,'Dossier anchor '+str(s.count(a))+': '+a[:150]
         s=s.replace(a,b,1)
     # Native map layer service gets a distinct detailed mode. Never enable online access without permission.
+    once('oe.createPane("historicalRoads"),oe.getPane("historicalRoads").style.zIndex="320"','oe.createPane("atlasTerrain"),oe.getPane("atlasTerrain").style.zIndex="250",oe.getPane("atlasTerrain").style.pointerEvents="none",oe.createPane("historicalRoads"),oe.getPane("historicalRoads").style.zIndex="320"')
     once('return t==="light-map"||t==="natural-relief"?t:"natural-relief"','return t==="light-map"||t==="natural-relief"||t==="terrain-detail"?t:"natural-relief"')
     once('createLayer:de=>t.maps.createLayer(de,n.settings.allowOnlineMaps)','createLayer:(de,report)=>t.maps.createLayer(de,n.settings.allowOnlineMaps,report)')
     once('Q.createLayer(_)]','Q.createLayer(_,jwsdReportTerrain)]')
@@ -160,6 +162,6 @@ def patch_dossier(bundle:bytes)->bytes:
     s=s[:start]+'I.jsx(jwsdDossierHeader,{title:U,type:O,onClose:p})'+s[end:]
     once('label:"Présentation",icon:UE','label:"Étude",icon:UE')
     once('I.jsx(Lr,{icon:I.jsx(UE,{className:"size-4"}),children:"En bref"})','I.jsx(jwsdDossier,{entity:oe,person:fe,title:U,event:t||d.find(re=>re.id===fe?.legacyEventId)||d.find(re=>re.historicalPersonId===fe?.id&&re.historicalPersonSpanKind==="lifespan"),events:d,people:g,places:o,onFit:jwsdFit,onEvent:h,onPerson:B,onPlace:v,onInsert:jwsdInsert,onRelations:()=>D("relations"),onReferences:()=>D("references")})')
-    once('onExplorePeriod:jwsdEvent=>{const context=jwsdEventContext(jwsdEvent);if(context)V(context)},hideOnMobile:','onExplorePeriod:jwsdEvent=>{const context=jwsdEventContext(jwsdEvent);if(context)V(context)},onFitPeriod:jwsdEvent=>{const fit=jwsdFitEvent(jwsdEvent);if(!fit)return;const pad=Math.max((fit.end-fit.start)*.12,.5);l("timeline");Q(old=>({period:{startYear:fit.start-pad,endYear:fit.end+pad},key:old.key+1}));Re()},onInsertEvidence:t?.onInsertEvidence,hideOnMobile:')
+    once('onExplorePeriod:jwsdEvent=>{const context=jwsdEventContext(jwsdEvent);if(context)V(context)},hideOnMobile:','onExplorePeriod:jwsdEvent=>{const context=jwsdEventContext(jwsdEvent);if(context)V(context)},onFitPeriod:jwsdEvent=>{const fit=jwsdFitEvent(jwsdEvent);if(!fit)return;const pad=Math.max((fit.end-fit.start)*.12,.5);l("timeline");Re();Q(old=>({period:{startYear:fit.start-pad,endYear:fit.end+pad},key:old.key+1}))},onInsertEvidence:t?.onInsertEvidence,hideOnMobile:')
     once('onSelectionChange:V,linkForSelection:t.linkForSelection','onSelectionChange:V,onInsertEvidence:text=>t._uxInsertDiscovery(text,t._uxNoteTargetPath),linkForSelection:t.linkForSelection')
     return (s+'\n'+DOSSIER_HELPER+'\n').encode()
