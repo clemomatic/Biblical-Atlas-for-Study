@@ -154,7 +154,7 @@ async function jwsdMoveOwnedPlace(host,selection,coordinates){
 function jwsdStudyPersonalPerson(note){
   const id="vault-"+note.uid;
   const keys=note.keys.map(jwsdStudyKey).filter(Boolean),span=kg(note.startYear,note.endYear);
-  return ku("person",{id,name:note.title,description:"Personnage de recherche personnelle, datation hypothétique.",certainty:"unknown",lifeSpan:span,activityPeriods:[],biblicalReferences:note.references||[],sources:[{id,label:"Note personnelle : "+note.path}],associatedLocationIds:keys.filter(k=>k.startsWith("place:")).map(k=>Xd(k).id),associatedPersonIds:keys.filter(k=>k.startsWith("person:")&&k!=="person:"+id).map(k=>Xd(k).id),personalization:{path:note.path,created:true,revision:0}},id);
+  return {...ku("person",{id,name:note.title,description:"Personnage de recherche personnelle, datation hypothétique.",certainty:"unknown",lifeSpan:span,activityPeriods:[],biblicalReferences:note.references||[],sources:[{id,label:"Note personnelle : "+note.path}],associatedLocationIds:keys.filter(k=>k.startsWith("place:")).map(k=>Xd(k).id),associatedPersonIds:keys.filter(k=>k.startsWith("person:")&&k!=="person:"+id).map(k=>Xd(k).id),},id),personalization:{path:note.path,created:true,revision:0}};
 }
 class JwsdStudyJump extends Y.FuzzySuggestModal{
   constructor(host,keys){super(host.app);this.host=host;this.keys=keys;this.setPlaceholder("Explorer une fiche liée à cette note…")}
@@ -193,7 +193,7 @@ def patch_connected(bundle:bytes)->bytes:
     once('return l==="event"&&(g===void 0||p===void 0||p<g)','return (l==="event"||l==="person")&&(g===void 0||p===void 0||p<g)')
     once('l==="event"&&a.atlas_end_year!==void 0','(l==="event"||l==="person")&&a.atlas_end_year!==void 0')
     once('function G4(t){const e=[],a=[],i=new Set;','function G4(t){const e=[],a=[],people=[],i=new Set;')
-    once('if(n.kind==="event"&&n.startYear!==void 0','if(n.kind==="person"){try{people.push(jwsdStudyPersonalPerson(n))}catch(error){n.warnings.push(error instanceof Error?error.message:"Personnage personnel invalide.")}}if(n.kind==="event"&&n.startYear!==void 0')
+    once('if(n.kind==="event"&&n.startYear!==void 0','if(n.kind==="person"){try{people.push(jwsdStudyPersonalPerson(n))}catch(error){console.warn("JWSD personal person",n.path,error)}}if(n.kind==="event"&&n.startYear!==void 0')
     once('return{events:e,places:a}}function $d','return{events:e,places:a,people}}function $d')
     once('for(const R of a.places)e.set(\x60place:\x24{R.id}\x60,_l("place",R));','for(const R of a.places)e.set(\x60place:\x24{R.id}\x60,_l("place",R));for(const R of a.people)e.set("person:"+R.id,_l("person",R));')
     # Personal marker IDs are stable, and the original event/place note schema is kept.
