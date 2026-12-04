@@ -21,11 +21,36 @@ function jwsdCorpusIndex(records){
   for(const record of records||[]){if(!record?.id)continue;const list=ids.get(record.id)||[];list.push(record);ids.set(record.id,list)}
   return ids;
 }
-let jwsdRawIndex;
+let jwsdRawIndex,jwsdLifeIndex;
+function jwsdLifeRecords(personId){
+  // Use the canonical alias table and the original corpus' life/subject classification.
+  // Never infer identity from display names or treat an activity as an entire lifespan.
+  if(typeof vi!=="function"||typeof zo!=="function"||typeof ju!=="function")return [];
+  if(!jwsdLifeIndex){
+    jwsdLifeIndex=new Map();
+    for(const record of uM){
+      if(!zo(record))continue;
+      const id=vi(ju(record));if(!id)continue;
+      const list=jwsdLifeIndex.get(id)||[];list.push(record);jwsdLifeIndex.set(id,list);
+    }
+  }
+  return jwsdLifeIndex.get(vi(personId))||[];
+}
 function jwsdRecordFor(entity,person){
   if(!jwsdRawIndex)jwsdRawIndex=jwsdCorpusIndex(uM);
-  // Never match a title or a date by similarity. Only an unambiguous stable ID.
-  for(const id of [entity?.authoritativeRecordId,entity?.id,person?.legacyEventId,person?.id]){
+  // A person's record must describe a life, not a reign or an associated event.
+  if(person){
+    const candidates=jwsdLifeRecords(person.id);
+    if(candidates.length===1)return candidates[0];
+    if(candidates.length>1)return null;
+    // A native life span explicitly linked to an authoritative source is also valid.
+    if(typeof Em!=="undefined"){
+      const ids=[...new Set(Em.events.filter(e=>e.historicalPersonSpanKind==="lifespan"&&typeof vi==="function"&&vi(e.historicalPersonId)===vi(person.id)).map(e=>e.authoritativeRecordId).filter(Boolean))];
+      if(ids.length===1){const matches=jwsdRawIndex.get(ids[0]);if(matches?.length===1&&(typeof zo!=="function"||zo(matches[0])))return matches[0]}
+    }
+    return null;
+  }
+  for(const id of [entity?.authoritativeRecordId,entity?.id]){
     const matches=jwsdRawIndex.get(id);
     if(matches?.length===1)return matches[0];
   }
@@ -156,6 +181,8 @@ function jwsdDossier({entity,person,title,event,events,people,places,relations,o
   const reviews=jwsdUseReviews(reviewStore),record=jwsdRecordFor(entity,entity===person?person:null),profile=jwsdDatingProfile(record,event||entity);
   const refs=[...new Set((record?.citedReferences||[]).filter(r=>r!=="Atlas actuel"))];
   const urls=[...new Set(record?.sourceUrls||[])].map(jwsdEvidenceUrl).filter(Boolean);
+  const nativeRefs=[...new Set([...(entity?.biblicalReferences||[]),...(entity?.documentaryReferences||[])])];
+  const nativeSources=[...(entity?.sources||[]),...(entity?.encyclopediaReferences||[]).map(r=>({label:r.articleTitle,url:r.url}))];
   const fit=onFit&&jwsdFitEvent(event),bounds=fit?[fit.start,fit.end]:null;
   const around=bounds?(events||[]).filter(e=>e.id!==event.id&&Number.isFinite(e.startPos)&&Number.isFinite(e.endPos)&&!e.historicalOpenStart&&!e.historicalOpenEnd&&e.startPos<=bounds[1]&&e.endPos>=bounds[0]).sort((a,b)=>a.startPos-b.startPos):[];
   const linked=(entity?.associatedLocationIds||person?.associatedLocationIds||[]).map(id=>(places||[]).find(p=>p.id===id)).filter(Boolean);
@@ -174,7 +201,11 @@ function jwsdDossier({entity,person,title,event,events,people,places,relations,o
       record.notes&&I.jsxs("section",{children:[I.jsx("h4",{children:"Justification enregistrée"}),I.jsx("p",{className:"jwsd-dossier-note",children:record.notes})]}),
       record.positioningNotes&&I.jsxs("section",{children:[I.jsx("h4",{children:"Pourquoi ce positionnement ?"}),I.jsx("p",{className:"jwsd-dossier-note",children:record.positioningNotes})]}),reviewStore&&I.jsxs("section",{className:"jwsd-review-section",children:[I.jsx("h4",{children:"Ma relecture, affirmation par affirmation"}),I.jsx("p",{className:"jwsd-dossier-muted",children:"Tes conclusions sont conservées dans les données locales du plugin. Elles ne changent pas le corpus original ni son indice déclaré."}),...Object.keys(jwsdReviewClaims).map(claim=>I.jsx(jwsdClaimReview,{record,claim,store:reviewStore,entry:reviews[record.id+":"+claim]},record.id+":"+claim))]}),
       I.jsxs("details",{open:true,children:[I.jsx("summary",{children:"Références à examiner ("+(refs.length+urls.length)+")"}),I.jsx("ul",{children:refs.map(r=>I.jsx("li",{children:r},r))}),I.jsx("ul",{children:urls.map((url,i)=>I.jsx("li",{children:I.jsx("a",{href:url,target:"_blank",rel:"noreferrer",children:"Source "+(i+1)+" · "+new URL(url).hostname})},url))}),I.jsx("p",{className:"jwsd-dossier-muted",children:"Ces sources sont associées à la fiche entière. Elles ne constituent pas encore une preuve individualisée de chaque borne."})]})
-    ]}):I.jsx("p",{className:"jwsd-dossier-muted",children:"Aucun enregistrement chronologique correspondant par identifiant stable. Consulte les références natives ; aucun niveau de précision n’est inventé."}),
+    ]}):I.jsxs("section",{className:"jwsd-dossier-native-sources",children:[
+      I.jsx("p",{className:"jwsd-dossier-muted",children:person?"Aucune datation de vie reliée sans ambiguïté au registre. Les activités et les références restent consultables ; elles ne donnent pas nécessairement les dates de naissance et de mort.":"Aucun repère du registre relié sans ambiguïté. Les références natives restent consultables."}),
+      nativeRefs.length>0&&I.jsx("ul",{children:nativeRefs.map(ref=>I.jsx("li",{children:ref},ref))}),
+      nativeSources.length>0&&I.jsx("ul",{children:nativeSources.map((source,index)=>I.jsx("li",{children:jwsdEvidenceUrl(source.url)?I.jsx("a",{href:jwsdEvidenceUrl(source.url),target:"_blank",rel:"noreferrer",children:source.label||"Source documentaire"}):source.label||"Source documentaire"},index))})
+    ]}),
     I.jsxs("div",{className:"jwsd-dossier-actions",children:[
       fit&&I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>onFit(event),children:"Cadrer cette période"}),
       I.jsx("button",{type:"button",className:"atlas-control",onClick:onReferences,children:"Toutes les sources"}),
