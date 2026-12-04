@@ -16,10 +16,46 @@ function jwsdDiscoveryTargets(workspace,preferred){
   }
   return [...targets.values()].sort((a,b)=>Number(b.path===preferred)-Number(a.path===preferred)||Number(b.path===active)-Number(a.path===active)||a.path.localeCompare(b.path,"fr"));
 }
+function jwsdDiscoverySection(editor,kind){
+  const n=editor.lineCount(),heads=[];let front=false,fence=null,comment=false;
+  for(let i=0;i<n;i++){
+    const line=editor.getLine(i),trim=line.trim();
+    if(i===0&&trim==="---"){front=true;continue}
+    if(front){if(trim==="---"||trim==="...")front=false;continue}
+    if(comment){if(trim.includes("-->"))comment=false;continue}
+    if(trim.startsWith("<!--")){if(!trim.includes("-->"))comment=true;continue}
+    const m=line.match(/^\\s{0,3}(\\x60{3,}|~{3,})(.*)$/);
+    if(m){if(!fence)fence=m[1];else if(m[1][0]===fence[0]&&m[1].length>=fence.length&&!m[2].trim())fence=null;continue}
+    if(fence)continue;
+    const h=line.match(/^(#{1,6})\\s+(.+?)\\s*#*\\s*$/);
+    if(h)heads.push({line:i,level:h[1].length,label:h[2].normalize("NFD").replace(/\\p{M}/gu,"").toLowerCase().trim()});
+  }
+  if(front||fence||comment)return {invalid:true};
+  const match=kind==="research"?/^(?:mes )?(?:recherches(?: et observations)?|observations)$/ : /^(?:mes )?(?:references(?: et sources examinees| verifiees| bibliques)?|sources(?: et versets)?|versets)$/;
+  const candidates=heads.filter(h=>h.level>=2&&match.test(h.label));
+  if(candidates.length>1)return {ambiguous:true};
+  if(candidates.length){
+    const h=candidates[0],end=heads.find(next=>next.line>h.line&&next.level<=h.level)?.line??n;
+    let line=end-1;while(line>h.line&&!editor.getLine(line).trim())line--;
+    return {line,heading:null};
+  }
+  // Existing personal applications must never receive newly discovered sources.
+  return {line:n-1,heading:kind==="research"?"## Mes recherches et observations":"## Mes références et sources examinées"};
+}
+function jwsdDiscoveryKind(text,kind){
+  if(kind==="research"||kind==="references")return kind;
+  return /(?:https?:\\/\\/|jwlibrary:\\/\\/)/i.test(text)?"references":"research";
+}
 function jwsdInsertDiscoveryText(editor,text,mode){
   if(typeof text!=="string"||!text.trim()||typeof editor.replaceRange!=="function")return false;
   const lines=editor.lineCount();if(lines<1)return false;
   let line=lines-1;
+  if(mode==="references"||mode==="research"){
+    const section=jwsdDiscoverySection(editor,mode);
+    if(section.invalid||section.ambiguous)return false;
+    line=section.line;
+    if(section.heading)text=section.heading+"\\n\\n"+text;
+  }
   if(mode==="cursor"){
     line=Math.max(0,Math.min(lines-1,editor.getCursor("to").line));
     // Never insert inside YAML frontmatter or a fenced block.
@@ -54,7 +90,7 @@ function jwsdInsertDiscoveryText(editor,text,mode){
   return true;
 }
 class JwsdDiscoveryModal extends Y.Modal{
-  constructor(plugin,text,preferred){super(plugin.app);this.plugin=plugin;this.text=text;this.preferred=preferred;}
+  constructor(plugin,text,preferred,kind){super(plugin.app);this.plugin=plugin;this.text=text;this.preferred=preferred;this.kind=jwsdDiscoveryKind(text,kind);}
   onOpen(){
     const root=this.contentEl;root.empty();root.classList.add("jwsd-discovery-insert");
     const doc=root.ownerDocument,add=(tag,cls,value)=>{const node=doc.createElement(tag);if(cls)node.className=cls;if(value)node.textContent=value;root.append(node);return node};
@@ -72,7 +108,8 @@ class JwsdDiscoveryModal extends Y.Modal{
     const preview=doc.createElement("textarea");preview.readOnly=true;preview.value=this.text;preview.rows=4;preview.setAttribute("aria-label","Aperçu de la découverte");previewLabel.append(preview);
     const modeLabel=add("label","jwsd-discovery-label","Emplacement");
     const mode=doc.createElement("select");mode.setAttribute("aria-label","Emplacement");modeLabel.append(mode);
-    for(const [key,title] of [["end","À la fin de la note"],["cursor","Après la ligne du curseur ou de la sélection"]]){const option=doc.createElement("option");option.value=key;option.textContent=title;mode.append(option)}
+    for(const [key,title] of [["references","Références et sources"],["research","Recherches et observations"],["end","À la fin de la note"],["cursor","Après la ligne du curseur ou de la sélection"]]){const option=doc.createElement("option");option.value=key;option.textContent=title;mode.append(option)}
+    mode.value=this.kind;
     const error=add("p","jwsd-discovery-warning",this.preferred&&!select.value?"La note d’origine n’est plus ouverte en édition. Choisis la destination.":"");error.setAttribute("role","status");
     const row=add("div","jwsd-discovery-actions","");
     const cancel=doc.createElement("button");cancel.textContent="Annuler";cancel.onclick=()=>this.close();
@@ -84,23 +121,23 @@ class JwsdDiscoveryModal extends Y.Modal{
       const current=this.app.workspace.getLeavesOfType("markdown").find(leaf=>leaf===target?.leaf);
       if(!current||current.view!==target.view||current.view.file?.path!==target.path||current.view.getMode?.()!=="source"||!current.view.editor){error.textContent="La note n’est plus ouverte en édition. Aucun texte n’a été modifié.";return;}
       try{
-        if(!jwsdInsertDiscoveryText(current.view.editor,this.text,mode.value)){error.textContent="Choisis un emplacement en dehors des métadonnées ou d’un bloc de code.";return;}
+        if(!jwsdInsertDiscoveryText(current.view.editor,this.text,mode.value)){error.textContent="Insertion non effectuée : vérifie les titres en double, le frontmatter et les blocs de code, ou choisis un autre emplacement.";return;}
         confirm.disabled=true;this.close();new Y.Notice("Découverte ajoutée à "+target.path+".");
       }catch(e){error.textContent="Insertion impossible. Vérifie la note avant de réessayer.";console.error("JWSD insertion",e);}
     };
   }
   onClose(){this.contentEl.empty();if(this.plugin._uxDiscoveryModal===this)this.plugin._uxDiscoveryModal=null;}
 }
-EN.prototype._uxInsertDiscovery=function(text,preferred){
+EN.prototype._uxInsertDiscovery=function(text,preferred,kind){
   if(typeof text!=="string"||!text.trim())return;
   this._uxDiscoveryModal?.close();
-  const modal=new JwsdDiscoveryModal(this,text,preferred||this._uxNoteTargetPath);
+  const modal=new JwsdDiscoveryModal(this,text,preferred||this._uxNoteTargetPath,kind);
   this._uxDiscoveryModal=modal;modal.open();
 };
 EN.prototype._uxInsertAtlasSelection=function(selection){
   if(!selection?.key||!selection.title)return;
   const link=jwsdDiscoveryLink(selection.title,this.linkForSelection(selection));
-  if(link)this._uxInsertDiscovery(link,this._uxNoteTargetPath);
+  if(link)this._uxInsertDiscovery(link,this._uxNoteTargetPath,"research");
 };
 """
 def patch_discovery_insert(bundle: bytes) -> bytes:
