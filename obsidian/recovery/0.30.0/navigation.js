@@ -321,6 +321,7 @@
     _uxDisconnect(root,entry) {
       entry.outer.disconnect();
       entry.inner?.disconnect();
+      entry.theme?.disconnect();
       entry.resize?.disconnect();
       if(entry.frame!=null) root.ownerDocument.defaultView?.cancelAnimationFrame(entry.frame);
     }
