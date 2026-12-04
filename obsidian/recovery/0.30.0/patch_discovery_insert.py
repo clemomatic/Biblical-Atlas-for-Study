@@ -132,6 +132,8 @@ class JwsdDiscoveryModal extends Y.Modal{
 }
 EN.prototype._uxInsertDiscovery=function(text,preferred,kind){
   if(typeof text!=="string"||!text.trim())return;
+  const active=typeof jwsdDeskActive==="function"?jwsdDeskActive(this):null;
+  if(active){preferred=active.path;if(jwsdDeskQuickInsert(this,text,kind))return;}
   this._uxDiscoveryModal?.close();
   const modal=new JwsdDiscoveryModal(this,text,preferred||this._uxNoteTargetPath,kind);
   this._uxDiscoveryModal=modal;modal.open();
