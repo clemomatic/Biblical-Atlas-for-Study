@@ -2,7 +2,7 @@
 SEARCH_HELPER = r"""const jwsdSearchSessions=new WeakMap();
 function jwsdSearchSession(view){
   let state=jwsdSearchSessions.get(view);
-  if(!state){state={sequence:0,current:null,cache:new Map(),saving:new Set()};jwsdSearchSessions.set(view,state)}
+  if(!state){state={sequence:0,current:null,cache:new Map(),saving:new Set(),failedSaves:new Set()};jwsdSearchSessions.set(view,state)}
   return state;
 }
 function jwsdSearchIntent(query,scope,match){
@@ -10,7 +10,7 @@ function jwsdSearchIntent(query,scope,match){
   if(!text)return null;
   const direct=la(text),verse=Va(text),citation=cp(text).some(x=>x.from===0&&x.to===text.length);
   let url=direct||(verse||citation?Yi(text):Vw(text,{scope,match}));
-  if(scope!=="all"&&!direct&&!verse)url=Vw(text,{scope,match});
+  if(scope!=="all"&&!direct)url=Vw(text,{scope,match});
   const path=new URL(url).pathname;
   return {query:text,url,scope,match,kind:/^\/fr\/wol\/(?:s|l)\//.test(path)?"search":"reference"};
 }
@@ -108,12 +108,13 @@ async function jwsdSaveSearchResult(view,row){
     const collection=view.host.getResearchCollection();
     const planId=view.researchDesk.activeId||null;
     const existing=collection.captures.some(c=>c.url===row.url&&(c.planId||null)===planId);
-    if(existing){new Y.Notice("Cette source est déjà conservée.");return}
-    const next=RA(collection,{label:row.label,url:row.url,excerpt:row.excerpt||"",comment:row.source?"Source : "+row.source+" (aperçu WOL)":"",planId});
-    if(next===collection){new Y.Notice("Impossible de conserver cette source : vérifie la capacité de la collecte.");return}
+    if(existing&&!session.failedSaves.has(row.url)){new Y.Notice("Cette source est déjà conservée.");return}
+    const next=existing?collection:RA(collection,{label:row.label,url:row.url,excerpt:row.excerpt||"",comment:row.source?"Source : "+row.source+" (aperçu WOL)":"",planId});
+    if(!existing&&next===collection){new Y.Notice("Impossible de conserver cette source : vérifie la capacité de la collecte.");return}
     await view.host.saveResearchCollection(next);
+    session.failedSaves.delete(row.url);
     new Y.Notice("Source conservée dans Mes idées et références.");
-  }catch(error){console.error("JWSD conservation",error);new Y.Notice("Enregistrement non confirmé. Vérifie ta collecte avant de réessayer.")}
+  }catch(error){session.failedSaves.add(row.url);console.error("JWSD conservation",error);new Y.Notice("Enregistrement non confirmé. Vérifie ta collecte avant de réessayer.")}
   finally{session.saving.delete(row.url);jwsdSearchRender(view)}
 }
 function jwsdRenderSearchResults(view,root){
@@ -140,9 +141,9 @@ function jwsdRenderSearchResults(view,root){
     if(row.excerpt)card.createEl("p",{cls:"jwsd-inline-search-excerpt",text:row.excerpt});
     const buttons=card.createDiv({cls:"jwsd-inline-search-actions"});
     He(buttons,"Lire","book-open-text",()=>view.focusReference(row.url,row.label));
-    const kept=saved.some(c=>c.url===row.url&&(c.planId||null)===(view.researchDesk.activeId||null));
+    const kept=!session.failedSaves.has(row.url)&&saved.some(c=>c.url===row.url&&(c.planId||null)===(view.researchDesk.activeId||null));
     const keep=He(buttons,kept?"Conservé":"Conserver","bookmark-plus",()=>void jwsdSaveSearchResult(view,row));keep.disabled=kept||session.saving.has(row.url);
-    He(buttons,"Ajouter à ma note","file-plus",()=>view.insertMarkdownLink(row.label,row.url));
+    He(buttons,"Ajouter à ma note","file-plus",()=>view.insertMarkdownLink(row.label+(row.source?" — "+row.source:""),row.url));
     He(buttons,"Source","external-link",()=>void view.host.openWolArticleTab({label:row.label,url:row.url,kind:"document",origin:"pinned"}));
   }
   if(current.next&&intent?.url===current.base)He(panel,"Afficher la page suivante","chevron-down",()=>void jwsdRunSearch(view,current.next),true);
@@ -157,7 +158,7 @@ def patch_inline_search(bundle: bytes) -> bytes:
     old='openSearch(){if(!this.query.trim()){new Y.Notice("Saisis un sujet ou une référence à rechercher.");return}const e=this.officialSearchUrl();this.updateArchive(IR(this.archive,{query:this.query,scope:this.searchScope,match:this.searchMatch,url:e,planId:this.researchDesk.activeId}),!1),this.host.openWolSearchTab(e)}'
     once(old,'openSearch(){if(!this.host._uxNoteTargetPath)this.host._uxRememberNote?.();void jwsdRunSearch(this)}')
     once('if(this.query=a,Va(a)||la(a)||cp(a).some(i=>i.from===0&&i.to===a.length)||/^(?:w\\d{2}|g\\d{2}|mwb\\d{2}|it-\\d)/i.test(a)){this.focusReference(a);return}this.setTab("wol"),this.openSearch()',
-         'this.query=a,this.searchScope="all",this.setTab("wol"),this.openSearch()')
+         'this.query=a,this.setTab("wol"),this.openSearch()')
     once('const v=this.scroller.createEl("details",{cls:"biblelab-wol-extras"})',
          'jwsdRenderSearchResults(this,this.scroller);const v=this.scroller.createEl("details",{cls:"biblelab-wol-extras"})')
     once('Les résultats et les articles s’ouvrent directement dans la visionneuse web d’Obsidian. Utilise les liens, le retour arrière et le mode lecture de WOL, tout en gardant tes notes à côté.',
