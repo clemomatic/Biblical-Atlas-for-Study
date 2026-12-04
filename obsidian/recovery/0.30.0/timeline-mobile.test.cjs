@@ -49,7 +49,8 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
   await page.waitForFunction(()=>Math.abs(metrics().z-1.2*1.1**20)<1e-7);
   let m=await page.evaluate(()=>metrics());assert.ok(Math.abs(m.center-.51)*m.canvas<2);
   await page.evaluate(()=>resizePane(360));
-  await page.waitForFunction(()=>metrics().narrow==='yes'&&metrics().width>=345);
+  await page.waitForFunction(()=>metrics().narrow==='yes'&&metrics().width>=345&&Math.abs(metrics().D.endX-metrics().D.startX-metrics().width)<1);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   m=await page.evaluate(()=>metrics());assert.equal(m.drawer,'none');assert.ok(Math.abs(m.center-.51)*m.canvas<3,JSON.stringify(m));
   await page.getByRole('button',{name:'Ouvrir les filtres'}).click();
   await page.waitForFunction(()=>metrics().drawer==='flex');
@@ -59,10 +60,12 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
   for(const width of [320,480,760,1180]){
     await page.evaluate(w=>resizePane(w),width);
     await page.waitForFunction(w=>metrics().panel===w&&metrics().narrow===(w<900?'yes':'no'),width);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     m=await page.evaluate(()=>metrics());assert.ok(m.width>=(width<900?width-18:width-298));assert.ok(Math.abs(m.center-.51)*m.canvas<5,JSON.stringify(m));
   }
   await page.evaluate(()=>resizePane(480));
   await page.waitForFunction(()=>metrics().panel===480&&metrics().narrow==='yes');
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const wheel=await page.evaluate(()=>{const e=el(),x=100,ratio=(e.scrollLeft+x)/e.scrollWidth,rect=e.getBoundingClientRect();const event=new WheelEvent('wheel',{ctrlKey:true,deltaY:-90,clientX:rect.left+x,cancelable:true,bubbles:true});e.dispatchEvent(event);return {ratio,prevented:event.defaultPrevented,z:metrics().z}});
   assert.ok(wheel.prevented);await page.waitForFunction(z=>metrics().z>z,wheel.z);
   m=await page.evaluate(()=>metrics());assert.ok(Math.abs((m.left+100)/m.canvas-wheel.ratio)*m.canvas<2);
