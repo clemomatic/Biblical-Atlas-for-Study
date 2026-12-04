@@ -56,13 +56,16 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
         const layout=jwsdNewTimelineLayout(visible,{book:layer==='Livres bibliques',biography:layer==='Personnages',compact:scale<1});
         const found=layout.items.flatMap(x=>x.group?x.events.map(e=>e.id):[x.id]);
         const overlaps=layout.items.some((a,i)=>layout.items.slice(i+1).some(b=>a.track===b.track&&a.left<b.right&&b.left<a.right));
-        checks.push({layer,scale,year,expected:new Set(visible.map(x=>x.primaryEvent.id)).size,actual:found.length,unique:new Set(found).size,overlaps,tracks:layout.tracks});
+        const edition=jwsdTimelineEdition(layout,{book:layer==='Livres bibliques',biography:layer==='Personnages',compact:scale<1});
+        const retained=edition.items.flatMap(x=>x.group?x.events.map(e=>e.id):[x.id]).concat(edition.hidden.map(e=>e.id));
+        const required=layout.items.filter(x=>!x.group&&x.priority>=2);
+        checks.push({layer,scale,year,expected:new Set(visible.map(x=>x.primaryEvent.id)).size,actual:found.length,unique:new Set(found).size,overlaps,tracks:layout.tracks,editionTotal:retained.length,editionUnique:new Set(retained).size,majorPreserved:required.every(x=>edition.items.some(y=>y.id===x.id)),visibleTracks:edition.tracks});
       }
     }
     return {total:jwsdCorpusRecords.length,dated:dated.length,checks};
   });
   assert.ok(corpus.total>=400);
-  for(const c of corpus.checks){assert.equal(c.actual,c.expected,JSON.stringify(c));assert.equal(c.unique,c.expected,JSON.stringify(c));assert.ok(!c.overlaps,JSON.stringify(c))}
+  for(const c of corpus.checks){assert.equal(c.actual,c.expected,JSON.stringify(c));assert.equal(c.unique,c.expected,JSON.stringify(c));assert.ok(!c.overlaps,JSON.stringify(c));assert.equal(c.editionTotal,c.expected);assert.equal(c.editionUnique,c.expected);assert.ok(c.majorPreserved);assert.ok(c.visibleTracks<=c.tracks)}
   console.log('Embedded corpus: '+corpus.total+' raw records, '+corpus.dated+' dated; '+corpus.checks.length+' layer/viewport layout checks passed.');
   const model=await page.evaluate(()=>{
     const {books,points,periods}=fixture;
@@ -99,7 +102,28 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
   }
   await page.evaluate(()=>renderTrial(1,760,false));
   const denseBooks=page.locator('.jwsd-new-tl-lane[data-timeline-kind="books"]');
-  assert.equal(await denseBooks.getByRole('button',{name:/Livres bibliques/}).getAttribute('aria-expanded'),'false');
+  assert.equal(await denseBooks.getByRole('button',{name:/Livres bibliques/}).getAttribute('aria-expanded'),'true');
+  const more=denseBooks.getByRole('button',{name:/Afficher \d+ autres éléments/});
+  await more.waitFor();
+  const before=await denseBooks.locator('.jwsd-new-tl-track').boundingBox();
+  await denseBooks.getByRole('button',{name:'Consulter la liste'}).click();
+  assert.ok((await page.evaluate(()=>window.group)).length>0);
+  await more.click();
+  const after=await denseBooks.locator('.jwsd-new-tl-track').boundingBox();
+  assert.ok(after.height>before.height);
+  await denseBooks.getByRole('button',{name:'Réduire les pistes'}).click();
+  assert.equal((await denseBooks.locator('.jwsd-new-tl-track').boundingBox()).height,before.height);
+  const ruler=await page.evaluate(()=>jwsdTimelineRuler([{position:0,label:'607 av. n. è.'},{position:15,label:'606 av. n. è.'},{position:30,label:'605 av. n. è.'},{position:180,label:'600 av. n. è.'}],x=>x,{startX:-100,endX:300}));
+  assert.ok(ruler[0].show&&!ruler[1].show&&!ruler[2].show&&ruler[3].show);
+  const budgets=await page.evaluate(()=>{
+    const input=Array.from({length:12},(_,i)=>({startX:10,endX:500,primaryEvent:{id:'r'+i,text:'Période '+i,isPoint:false,timelineLevel:i<2?'overview':'study'}}));
+    const full=jwsdNewTimelineLayout(input,{selected:'r11'});
+    const compact=jwsdTimelineEdition(full,{compact:true,selected:'r11'});
+    const expanded=jwsdTimelineEdition(full,{compact:true,selected:'r11',expanded:true});
+    return {visible:compact.items.map(x=>x.id),hidden:compact.hidden.length,tracks:compact.tracks,expanded:expanded.items.length};
+  });
+  assert.equal(budgets.tracks,3);assert.equal(budgets.hidden,9);assert.equal(budgets.expanded,12);assert.ok(['r0','r1','r11'].every(id=>budgets.visible.includes(id)));
+  console.log('Editorial density: visible previews, 200 corpus coverage checks, expandable overflow, exact list and ruler label spacing verified.');
   await page.evaluate(()=>renderTrial(.15,760,false));
   const books=page.locator('.jwsd-new-tl-lane[data-timeline-kind="books"]');
   await books.getByRole('button',{name:/Livres bibliques/}).click();
