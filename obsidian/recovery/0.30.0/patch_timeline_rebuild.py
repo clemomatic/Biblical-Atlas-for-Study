@@ -170,8 +170,4 @@ def patch_timeline_rebuild(bundle: bytes) -> bytes:
     old='[_e,y,vt,Pt,ct]),[jwsdGroup,jwsdSetGroup]'
     assert s.count(old)==1
     s=s.replace(old,'[_e,y,vt,Pt,ct,o]),[jwsdGroup,jwsdSetGroup]',1)
-    # The same list now also serves folded tracks, not only coincident points.
-    old='events.length+" événements proches sur la frise"'
-    assert s.count(old)==1
-    s=s.replace(old,'events.length+" éléments chronologiques à consulter"',1)
     return (s+'\n'+TIMELINE_REBUILD+'\n').encode()
