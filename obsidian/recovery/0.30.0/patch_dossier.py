@@ -186,7 +186,7 @@ function jwsdEvidenceMarkdown(record,title,event,reviews){
 // Presentation-only equivalents explicitly identified in the Alpha 52 audit.
 const jwsdDisplayPairs=[["samuel-onction-saul","event-wcg-onction-saul-1117"],["alliance-davidique","bm-alliance-david-1070"]];
 function jwsdSameDisplayedPeriod(a,b){
-  return a&&b&&!a.historicalPersonId&&!b.historicalPersonId&&Number.isFinite(a.startPos)&&Number.isFinite(a.endPos)&&a.startPos===b.startPos&&a.endPos===b.endPos&&!a.personalization&&!b.personalization;
+  return a&&b&&!a.historicalPersonId&&!b.historicalPersonId&&Number.isFinite(a.startPos)&&Number.isFinite(a.endPos)&&a.startYear===b.startYear&&a.endYear===b.endYear&&Math.abs(a.startPos-b.startPos)<1&&Math.abs(a.endPos-b.endPos)<1&&!a.personalization&&!b.personalization;
 }
 function jwsdDisplayEvents(events,selected){
   const byId=new Map(events.map(e=>[e.id,e])),hidden=new Set();
@@ -237,7 +237,7 @@ function jwsdDossier({entity,person,title,event,events,people,places,relations,o
     ]}),
     alternatives.length>0&&I.jsxs("section",{className:"jwsd-dossier-native-sources",children:[
       I.jsx("h4",{children:"Repères rapprochés dans la frise"}),
-      I.jsx("p",{className:"jwsd-dossier-muted",children:"Deux fiches du corpus décrivent ce même repère. Elles sont regroupées visuellement ; leurs sources et nuances restent distinctes et à relire."}),
+      I.jsx("p",{className:"jwsd-dossier-muted",children:"Deux fiches du corpus décrivent ce repère à la même année. Leurs positions techniques peuvent différer ; le regroupement visuel ne constitue pas une confirmation de la date. Les deux sources restent à relire."}),
       ...alternatives.map(e=>I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>onEvent(e),children:e.text},e.id))
     ]}),
     around.length>0&&I.jsxs("details",{children:[I.jsx("summary",{children:"Dans la même fenêtre temporelle ("+around.length+")"}),I.jsx("p",{className:"jwsd-dossier-muted",children:"Chevauchement calculé des positions du corpus ; ne démontre ni rencontre, ni simultanéité certaine."}),I.jsx("div",{className:"jwsd-dossier-list",children:around.slice(0,30).map(e=>I.jsx("button",{type:"button",onClick:()=>onEvent(e),children:e.text},e.id))}),around.length>30&&I.jsx("p",{children:"30 premiers repères ; cadre la période pour explorer les autres."})]}),
