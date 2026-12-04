@@ -17,9 +17,11 @@ function jwsdZoomTarget(scale,anchor,ratio,span,width,min,max){
 function jwsdUseTimelineZoom(ref,z,span,setScale,setViewport,active){
   const pending=$.useRef(null),model=$.useRef(null),committed=$.useRef(null),exact=$.useRef(null);
   const last=$.useRef({scale:z,canvas:Math.max(1200,span*z),left:0,width:0});
-  const read=()=>{
+  const read=(force=false)=>{
     const el=ref.current;if(!el||!el.clientWidth)return;
     const width=el.clientWidth,left=el.scrollLeft;
+    // ResizeObserver must reconcile a width change before scroll events update the old anchor.
+    if(!force&&last.current.width&&last.current.width!==width)return;
     const canvas=Math.max(1200,span*z);
     if(exact.current&&(exact.current.canvas!==canvas||Math.abs(exact.current.left-left)>1))exact.current=null;
     last.current={scale:z,canvas,left,width};
@@ -31,7 +33,7 @@ function jwsdUseTimelineZoom(ref,z,span,setScale,setViewport,active){
     el.scrollLeft=Math.max(0,Math.min(el.scrollWidth-el.clientWidth,target.left));
     const actual=el.scrollLeft,ideal=target.ratio*target.canvas-target.anchor;
     exact.current={canvas:target.canvas,left:actual,anchor:target.anchor,ratio:Math.abs(ideal-actual)<=1?target.ratio:(actual+target.anchor)/target.canvas};
-    pending.current=null;read();
+    pending.current=null;read(true);
   };
   const request=(scale,anchor,explicitRatio)=>{
     const el=ref.current;if(!el||!el.clientWidth)return;
@@ -56,15 +58,14 @@ function jwsdUseTimelineZoom(ref,z,span,setScale,setViewport,active){
   },[z,span,active]);
   $.useLayoutEffect(()=>{
     const el=ref.current;if(!el||!active)return;
-    let frame=null,oldWidth=el.clientWidth;
+    let frame=null;
     const onScroll=()=>{if(frame!==null)return;frame=requestAnimationFrame(()=>{frame=null;if(!pending.current)model.current.read()})};
     const resize=()=>{
       const width=el.clientWidth;if(!width)return;
-      if(oldWidth&&oldWidth!==width&&!pending.current){
+      if(last.current.width&&last.current.width!==width&&!pending.current){
         const previous=last.current,precise=exact.current,ratio=precise&&precise.canvas===previous.canvas&&Math.abs(precise.left-previous.left)<=1?precise.ratio+(previous.width/2-precise.anchor)/previous.canvas:(previous.left+previous.width/2)/previous.canvas;
         model.current.request(previous.scale,width/2,ratio);
       }else if(!pending.current)model.current.read();
-      oldWidth=width;
     };
     el.addEventListener("scroll",onScroll,{passive:true});const observer=new ResizeObserver(resize);observer.observe(el);
     return()=>{el.removeEventListener("scroll",onScroll);observer.disconnect();if(frame!==null)cancelAnimationFrame(frame)};
