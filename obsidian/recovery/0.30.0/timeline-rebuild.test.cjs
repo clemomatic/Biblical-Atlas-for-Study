@@ -26,7 +26,7 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
     const person=[record('person','Personnage A',300,750,{historicalPersonId:'p',historicalPersonSpanKind:'lifespan'})];
     const lanes=[{categoryName:'Événements',semanticKind:'point',semanticLaneId:'point-history',events:points},{categoryName:'Règnes',semanticKind:'period',semanticLaneId:'period-reigns',events:periods},{categoryName:'Personnages',biographyLaneId:'people',events:person}];
     window.fixture={books,points,periods,person,lanes};
-    window.chosen=null;window.group=null;
+    window.chosen=null;window.group=null;window.fitted=null;
     const mount=sh.querySelector('#app');
     const root=ReactDOM.createRoot(mount);
     window.renderTrial=(scale,width,dark,startOverride)=>{
@@ -38,7 +38,7 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
       sh.querySelector('#scroll').scrollLeft=view.startX;
       function App(){
         const [closed,setClosed]=React.useState(new Set());
-        return React.createElement(jwsdNewTimelineCanvas,{eras:[{id:'era1',name:'Première période',startPos:0,endPos:500},{id:'era2',name:'Deuxième période',startPos:500,endPos:900}],books:project(books),lanes:lanes.map(l=>({...l,events:project(l.events)})),ticks:[{position:200,label:'200'},{position:300,label:'300'},{position:400,label:'400'}],viewport:view,toX:x=>x*scale,selected:'selected',compact:scale<1,closed,onToggle:key=>setClosed(old=>{const next=new Set(old);next.has(key)?next.delete(key):next.add(key);return next}),onSelect:e=>window.chosen=e.id,onHover:()=>{},onGroup:events=>window.group=events.map(e=>e.id),personName:e=>e.text,related:new Map(),probe:null,discovery:[],onDiscover:()=>{}});
+        return React.createElement(jwsdNewTimelineCanvas,{eras:[{id:'era1',name:'Première période',startPos:0,endPos:500},{id:'era2',name:'Deuxième période',startPos:500,endPos:900}],books:project(books),lanes:lanes.map(l=>({...l,events:project(l.events)})),ticks:[{position:200,label:'200'},{position:300,label:'300'},{position:400,label:'400'}],viewport:view,toX:x=>x*scale,selected:'selected',compact:scale<1,closed,onToggle:key=>setClosed(old=>{const next=new Set(old);next.has(key)?next.delete(key):next.add(key);return next}),onSelect:e=>window.chosen=e.id,onFit:e=>window.fitted=e.id,onHover:()=>{},onGroup:events=>window.group=events.map(e=>e.id),personName:e=>e.text,related:new Map(),probe:null,discovery:[],onDiscover:()=>{}});
       }
       ReactDOM.flushSync(()=>root.render(React.createElement(App)));
     };
@@ -161,6 +161,8 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
   assert.equal(await books.locator('.jwsd-new-tl-track').count(),1);
   await page.locator('[data-event-id="selected"]').click();
   assert.equal(await page.evaluate(()=>window.chosen),'selected');
+  await page.locator('[data-event-id="selected"]').dblclick();
+  assert.equal(await page.evaluate(()=>window.fitted),'selected');
   await page.locator('.jwsd-new-tl-lane[data-timeline-kind="point"] .jwsd-new-tl-count').first().click();
   assert.ok((await page.evaluate(()=>window.group)).length>=2);
   assert.deepEqual(errors,[]);
