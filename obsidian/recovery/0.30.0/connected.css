@@ -1,0 +1,15 @@
+/* Alpha 44–52: connected notes stay native Markdown. */
+:host([data-jwsd-atlas-ux]) .jwsd-connected-study{display:grid;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--jwsd-line);min-width:0;color:var(--jwsd-text)}
+:host([data-jwsd-atlas-ux]) .jwsd-connected-study h3{margin:0;font-size:15px;font-weight:700}
+:host([data-jwsd-atlas-ux]) .jwsd-connected-note{display:grid;gap:7px;min-width:0;padding:10px;border:1px solid var(--jwsd-line);border-radius:8px;background:var(--jwsd-surface)}
+:host([data-jwsd-atlas-ux]) .jwsd-connected-title{background:transparent;color:var(--jwsd-accent-strong);font-size:14px;font-weight:700;text-align:left;overflow-wrap:anywhere;white-space:normal;box-shadow:none;padding:0}
+:host([data-jwsd-atlas-ux]) .jwsd-connected-note details summary,:host([data-jwsd-atlas-ux]) .jwsd-connected-study details summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--jwsd-text)}
+:host([data-jwsd-atlas-ux]) .jwsd-study-progress{display:flex;flex-wrap:wrap;gap:5px}
+:host([data-jwsd-atlas-ux]) .jwsd-study-progress span{padding:3px 6px;border:1px solid var(--jwsd-line);border-radius:5px;font-size:10px;color:var(--jwsd-muted)}
+:host([data-jwsd-atlas-ux]) .jwsd-study-progress span[data-filled=yes]{color:var(--jwsd-accent-strong);background:var(--jwsd-active);border-color:var(--jwsd-line)}
+:host([data-jwsd-atlas-ux]) .jwsd-note-extract{padding:7px 0;border-bottom:1px solid var(--jwsd-line);font-size:12px;overflow-wrap:anywhere}
+:host([data-jwsd-atlas-ux]) .jwsd-note-extract p{white-space:pre-wrap;line-height:1.55;margin:5px 0}
+:host([data-jwsd-atlas-ux]) .jwsd-connected-study button{max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item[data-study-linked]::after{content:"";position:absolute;left:2px;top:-2px;width:7px;height:7px;border-radius:2px;z-index:3;background:var(--jwsd-accent);border:1px solid var(--jwsd-surface);pointer-events:none}
+:host([data-jwsd-atlas-ux]) .jwsd-map-symbol-host[data-study-linked] .jwsd-map-symbol::after{content:"";position:absolute;right:-2px;top:-2px;width:8px;height:8px;border-radius:2px;background:var(--jwsd-accent);border:1px solid var(--jwsd-surface);pointer-events:none}
+@container atlas (max-width:700px){:host([data-jwsd-atlas-ux]) .atlas-notebook{position:absolute!important;inset:0 0 0 auto!important;width:min(100%,400px)!important;max-width:100%!important;height:100%!important;z-index:75!important;box-shadow:-4px 0 20px #0003!important}}
