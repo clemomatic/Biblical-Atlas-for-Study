@@ -5,7 +5,7 @@ CONNECTED_HELPER=r"""const jwsdStudySections=[
 ];
 function jwsdStudyFold(text){return String(text||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim()}
 function jwsdStudyRead(text,legacySnapshot=false){
-  const sections=Object.fromEntries(jwsdStudySections.map(([k])=>[k,[]]));let current=null,fence=null,front=false;
+  const sections=Object.fromEntries(jwsdStudySections.map(([k])=>[k,[]]));let current=null,fence=null,front=false,comment=false;
   const lines=String(text||"").slice(0,200000).split(/\r?\n/);
   for(let i=0;i<lines.length;i++){
     const line=lines[i],trim=line.trim();
@@ -14,6 +14,8 @@ function jwsdStudyRead(text,legacySnapshot=false){
     const marker=trim.match(/^(\x60{3,}|~{3,})/);
     if(marker){if(!fence)fence=marker[1];else if(marker[1][0]===fence[0]&&marker[1].length>=fence.length&&trim===marker[1])fence=null;continue}
     if(fence)continue;
+    if(comment){if(trim.includes("-->"))comment=false;continue}
+    if(trim.startsWith("<!--")){if(!trim.includes("-->"))comment=true;continue}
     const heading=line.match(/^#{1,6}\s+(.+?)\s*#*\s*$/);
     if(heading){
       const h=jwsdStudyFold(heading[1]);
@@ -21,6 +23,7 @@ function jwsdStudyRead(text,legacySnapshot=false){
       continue;
     }
     if(!current||!trim||/^<!--|^>\s*\[!|^>\s*Cette fiche/.test(trim)||/^(?:[-*]\s*)?(?:a completer[.!]?|qu.est-ce que je souhaite comprendre\s*\?|que m.apprend cette recherche sur jehovah\s*\?\s*comment agir\s*\?|consulter .+ dans la fiche atlas[.!]?)$/i.test(jwsdStudyFold(trim)))continue;
+    if((current==="applications"||current==="conclusions")&&/^(?:[-*]\s*)?\[[^\]]+\]\((?:https?:\/\/|obsidian:\/\/|jwlibrary:\/\/)[^)]+\)\s*$/i.test(trim))continue;
     sections[current].push(trim);
   }
   return Object.fromEntries(jwsdStudySections.map(([k])=>[k,sections[k].join("\n").slice(0,4000)]));
@@ -60,6 +63,14 @@ function jwsdStudyCandidate(note,front,body,cache,vault,path,title){
   const base=note||{path,title,keys:[],kind:"research",references:[],warnings:[],studyCandidate:true};
   const info=jwsdStudyInfo(base,front,body,cache,vault);
   return note||info.directKeys.length||info.wikiLinks.length?info:null;
+}
+// Native Atlas data depends only on note-owned entities and explicit edits, not prose.
+const jwsdCatalogCache=new WeakMap();
+function jwsdCatalogFor(host,notes,build=LE){
+  const relevant=notes.filter(n=>n.uid||n.edit).map(n=>({path:n.path,title:n.title,kind:n.kind,uid:n.uid,startYear:n.startYear,endYear:n.endYear,coordinates:n.coordinates,keys:n.keys,references:n.references,warnings:n.warnings,edit:n.edit}));
+  const signature=JSON.stringify(relevant),old=jwsdCatalogCache.get(host);
+  if(old&&old.signature===signature)return old.atlas;
+  const atlas=build(notes);jwsdCatalogCache.set(host,{signature,atlas});return atlas;
 }
 function jwsdStudyGraph(notes,catalog,resolve){
   const byPath=new Map(notes.map(n=>[n.path,n])),byKey=new Map(),edges=new Map(),enriched=[];
@@ -217,6 +228,7 @@ def patch_connected(bundle:bytes)->bytes:
     # Index body only for explicitly connected notes. Resolve wiki links on publish, never by title similarity.
     once('const o=this.app.metadataCache.getFileCache(e)?.frontmatter,l=U4(i,e.basename,o);if(l&&o?.atlas_entity)try','const cache=this.app.metadataCache.getFileCache(e),o=cache?.frontmatter;let l=U4(i,e.basename,o);try{const large=e.stat?.size>2000000;l=jwsdStudyCandidate(l,o,large?"":await this.app.vault.cachedRead(e),cache,this.app.vault.getName(),i,e.basename);if(l&&large)l.studyTruncated=true}catch{if(l)l.warnings.push("Aperçu de note indisponible.")}if(l&&o?.atlas_entity&&o.atlas_data!==void 0)try')
     once('async indexAll(){await Promise.all(this.app.vault.getMarkdownFiles().map(e=>this.indexFile(e,!1))),this.publish()}','async indexAll(){const files=this.app.vault.getMarkdownFiles();let index=0;await Promise.all(Array.from({length:Math.min(6,files.length)},async()=>{while(index<files.length)await this.indexFile(files[index++],!1)}));this.publish()}')
+    once('n=LE(i);','n=jwsdCatalogFor(this,i);')
     once('this.snapshot={notes:i.map(o=>n.diagnostics.has(o.path)?{...o,warnings:[...o.warnings,...n.diagnostics.get(o.path)]}:o),settings:this.settings,atlas:n},','const notes=i.map(o=>n.diagnostics.has(o.path)?{...o,warnings:[...o.warnings,...n.diagnostics.get(o.path)]}:o),studyGraph=jwsdStudyGraph(notes,n.catalog,(link,path)=>link.split("#")[0]?this.app.metadataCache.getFirstLinkpathDest(link.split("#")[0],path)?.path:null);this.snapshot={notes:studyGraph.notes,studyGraph,settings:this.settings,atlas:n},')
     once('this.addCommand({id:"open-atlas",name:"Ouvrir l’Atlas",callback:()=>this.run(this.openAtlas())}),','this.addCommand({id:"open-atlas",name:"Ouvrir l’Atlas",callback:()=>this.run(this.openAtlas())}),this.addCommand({id:"atlas-connected-note",name:"Explorer les fiches liées à la note active",callback:()=>this.run(this.jwsdJumpFromNote(this.app.workspace.getActiveFile()))}),')
     # Resolve links again after Obsidian finishes resolving metadata (including rename or creation).
