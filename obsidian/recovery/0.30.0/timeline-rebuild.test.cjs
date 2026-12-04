@@ -160,7 +160,7 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
   await books.getByRole('button',{name:/Livres bibliques/}).click();
   assert.equal(await books.locator('.jwsd-new-tl-track').count(),1);
   await page.locator('[data-event-id="selected"]').click();
-  assert.equal(await page.evaluate(()=>window.chosen),'selected');
+  await page.waitForFunction(()=>window.chosen==='selected');
   await page.locator('[data-event-id="selected"]').dblclick();
   assert.equal(await page.evaluate(()=>window.fitted),'selected');
   await page.locator('.jwsd-new-tl-lane[data-timeline-kind="point"] .jwsd-new-tl-count').first().click();
