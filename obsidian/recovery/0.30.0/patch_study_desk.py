@@ -48,7 +48,7 @@ EN.prototype.jwsdChooseStudy=function(){new JwsdDeskPicker(this).open()};
 EN.prototype.jwsdShowDesk=async function(tab="home"){
   await this.openBibleLab(undefined,undefined,jwsdDeskActive(this)||undefined);
   const view=this.app.workspace.getLeavesOfType(Ar)[0]?.view;
-  if(view instanceof ln){view.setTab(tab);if(view.tab===tab)view.render()}
+  if(view instanceof ln){if(view.tab===tab)view.render();else view.setTab(tab)}
 };
 function jwsdDeskScore(query,title,body=""){
   const q=jwsdSearchFold(query),t=jwsdSearchFold(title),b=jwsdSearchFold(body);
@@ -98,10 +98,11 @@ function jwsdDeskContextLine(view,root){
 }
 function jwsdDeskHeader(view){
   const root=view.tabs.createDiv({cls:"jwsd-desk-context"});jwsdDeskContextLine(view,root);
-  view.jwsdContextUnsub?.();view.jwsdContextUnsub=jwsdDeskStore(view.host).subscribe(()=>{if(root.isConnected)jwsdDeskContextLine(view,root)});
+  view.jwsdContextUnsub?.();view.jwsdContextUnsub=jwsdDeskStore(view.host).subscribe(()=>{if(!root.isConnected)return;jwsdDeskContextLine(view,root);if(view.tab==="home"&&view.jwsdRenderedPath!==jwsdDeskStore(view.host).get().path)view.render()});
 }
 function jwsdDeskHome(view){
   const host=view.host,store=jwsdDeskStore(host),state=store.get(),file=jwsdDeskActive(host),snapshot=host.getSnapshot(),note=snapshot.notes.find(n=>n.path===state.path);
+  view.jwsdRenderedPath=state.path;
   const root=view.scroller.createDiv({cls:"jwsd-desk-home"});
   const heading=root.createDiv({cls:"jwsd-desk-heading"});
   heading.createEl("h2",{text:"Que veux-tu étudier ?"});
@@ -114,10 +115,10 @@ function jwsdDeskHome(view){
   const query=()=>input.value.trim();
   function showResults(){
     result.empty();const q=query();if(!q)return;
-    const intent=jwsdSearchIntent(q,"all");
+    let intent;try{intent=jwsdSearchIntent(q,"all")}catch{}
     const direct=intent?.kind==="reference";
     const tools=result.createDiv({cls:"jwsd-desk-actions"});
-    if(direct)He(tools,"Lire la référence","book-open-text",()=>{store.set({query:q,tab:"refs"});view.launchStudy(q)});
+    if(direct)He(tools,"Lire la référence","book-open-text",()=>{store.set({query:q,tab:"refs"});view.focusReference(intent.url,q)});
     He(tools,"Rechercher sur WOL","search",()=>{store.set({query:q,tab:"wol"});view.query=q;view.setTab("wol");view.openSearch()});
     He(tools,"Chercher dans tout le coffre","file-search",()=>{store.set({query:q,tab:"wol"});view.query=q;view.setTab("wol");void jwsdSearchLocal(view,q)});
     const found=jwsdDeskFind(host.getSnapshot(),q);
@@ -182,7 +183,7 @@ function jwsdDeskHome(view){
   const today=root.createEl("details",{cls:"jwsd-desk-card"});
   today.createEl("summary",{text:"Texte du jour et réunion de semaine"});
   const inner=today.createDiv();view.renderTodayPanel(inner);
-  today.ontoggle=()=>{if(today.open){view.homeTodayOpen=true;void view.loadLive()}};
+  today.ontoggle=()=>{if(today.open){if(!view.homeTodayOpen){view.homeTodayOpen=true;void view.loadLive()}}else view.homeTodayOpen=false};
   today.open=view.homeTodayOpen;
 }
 function jwsdDeskQuickInsert(host,text,kind){
@@ -196,6 +197,7 @@ function jwsdDeskQuickInsert(host,text,kind){
 function jwsdAtlasStudyContext({host,selection}){
   const store=$.useMemo(()=>host.app?jwsdDeskStore(host):null,[host]);
   const ctx=$.useSyncExternalStore(store?.subscribe||(()=>()=>{}),store?.get||(()=>jwsdDeskEmpty));
+  $.useEffect(()=>{if(store&&selection?.key&&store.get().entity!==selection.key)store.set({entity:selection.key})},[store,selection?.key]);
   if(!store)return null;
   const file=jwsdDeskActive(host);
   return I.jsxs("div",{className:"jwsd-atlas-study-context",children:[
@@ -217,6 +219,7 @@ def patch_study_desk(bundle:bytes)->bytes:
     once('this.registerEvent(this.app.vault.on("rename",(p,v)=>{o(p),o({path:v})})),','this.registerEvent(this.app.vault.on("rename",(p,v)=>{o(p),o({path:v})})),this.registerEvent(this.app.vault.on("rename",(file,old)=>jwsdDeskStore(this).set(jwsdDeskRelocate(jwsdDeskStore(this).get(),old,file.path)))),this.registerEvent(this.app.vault.on("delete",file=>jwsdDeskStore(this).set(jwsdDeskRelocate(jwsdDeskStore(this).get(),file.path,null)))),')
     once('this.addCommand({id:"atlas-connected-note",','this.addCommand({id:"jwsd-pin-study",name:"Définir la note active comme étude en cours",callback:()=>{if(!this.jwsdActivateStudy(this.app.workspace.getActiveFile()))new Y.Notice("Ouvre une note Markdown.")}}),this.addCommand({id:"jwsd-resume-study",name:"Reprendre mon étude",callback:()=>this.run(this.jwsdShowDesk())}),this.addCommand({id:"atlas-connected-note",')
     once('this.openStudyDesk=async(e="home")=>{if(e==="library")','this.openStudyDesk=async(e="home")=>{if(e==="home"){await this.jwsdShowDesk();return}if(e==="library")')
+    once('async updateActiveNote(e){const a=++this.sequence;','async updateActiveNote(e){e=jwsdDeskActive(this.host)||e;const a=++this.sequence;')
     once('const jwsdNote=jwsdSource??this.app.workspace.getActiveFile();','const jwsdNote=jwsdSource??jwsdDeskActive(this)??this.app.workspace.getActiveFile();')
     once('await this.indexFile(i),await this.storage.open(i.path)}).open()},this.newInvestigation=','await this.indexFile(i),this.jwsdActivateStudy(i),await this.storage.open(i.path)}).open()},this.newInvestigation=')
     once('this.storage.ensureEntityNote(e).then(async a=>(await this.indexFile(a),this.storage.open(a.path)))','this.storage.ensureEntityNote(e).then(async a=>(await this.indexFile(a),this.jwsdActivateStudy(a),this.storage.open(a.path)))')
@@ -231,7 +234,8 @@ def patch_study_desk(bundle:bytes)->bytes:
     start=s.index('renderHome(){const e=this.scroller.createDiv')
     end=s.index('renderTodayPanel(e){',start)
     s=s[:start]+'renderHome(){jwsdDeskHome(this)}'+s[end:]
-    once('async onClose(){const jwsdSession=jwsdSearchSession(this);','async onClose(){this.jwsdContextUnsub?.();const jwsdSession=jwsdSearchSession(this);')
+    once('this.syncVisibleReferences(),this.liveViewOpen=!0}','this.syncVisibleReferences(),this.liveViewOpen=!0;this.jwsdSnapshotUnsub=this.host.subscribe(()=>{if(this.tab==="home"&&!this.scroller.contains(this.scroller.ownerDocument.activeElement))this.render()})}')
+    once('async onClose(){const jwsdSession=jwsdSearchSession(this);','async onClose(){this.jwsdContextUnsub?.();this.jwsdSnapshotUnsub?.();const jwsdSession=jwsdSearchSession(this);')
     once('this.tab=e,this.render(),e==="home"&&this.homeTodayOpen','this.tab=e,jwsdDeskStore(this.host).set({tab:e}),this.render(),e==="home"&&this.homeTodayOpen')
     # Keep one-click capture explicit: only a user-selected pinned destination in an open editor.
     # Maintain a stable context in the Atlas; the original notebook remains available.
