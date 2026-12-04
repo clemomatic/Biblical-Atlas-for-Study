@@ -29,11 +29,11 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
     window.chosen=null;window.group=null;
     const mount=sh.querySelector('#app');
     const root=ReactDOM.createRoot(mount);
-    window.renderTrial=(scale,width,dark)=>{
+    window.renderTrial=(scale,width,dark,startOverride)=>{
       document.body.classList.toggle('theme-dark',dark);
       sh.querySelector('#scroll').style.width=width+'px';
       const project=rows=>rows.map(r=>({...r,startX:r.startX*scale,endX:r.endX*scale}));
-      const view={startX:Math.max(0,320*scale-width/2),endX:Math.max(0,320*scale-width/2)+width};
+      const start=startOverride??Math.max(0,320*scale-width/2);const view={startX:start,endX:start+width};
       mount.style.width=Math.max(1600,900*scale)+'px';
       sh.querySelector('#scroll').scrollLeft=view.startX;
       function App(){
@@ -53,19 +53,24 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
       for(const layer of layers){
         const records=dated.filter(r=>r.layer===layer).map(r=>({startX:(r.startYear+4100)*scale,endX:((r.endYear??r.startYear)+4100)*scale,primaryEvent:{id:r.id,text:r.title,isPoint:r.startYear===(r.endYear??r.startYear),timelineLevel:r.zoomMin===0?'overview':'study'}}));
         const visible=jwsdNewTimelineVisible(records,view);
+        const full=jwsdNewTimelineLayout(records,{book:layer==='Livres bibliques',biography:layer==='Personnages',compact:scale<1});
         const layout=jwsdNewTimelineLayout(visible,{book:layer==='Livres bibliques',biography:layer==='Personnages',compact:scale<1});
         const found=layout.items.flatMap(x=>x.group?x.events.map(e=>e.id):[x.id]);
         const overlaps=layout.items.some((a,i)=>layout.items.slice(i+1).some(b=>a.track===b.track&&a.left<b.right&&b.left<a.right));
         const edition=jwsdTimelineEdition(layout,{book:layer==='Livres bibliques',biography:layer==='Personnages',compact:scale<1});
         const retained=edition.items.flatMap(x=>x.group?x.events.map(e=>e.id):[x.id]).concat(edition.hidden.map(e=>e.id));
         const required=layout.items.filter(x=>!x.group&&x.priority>=2);
-        checks.push({layer,scale,year,expected:new Set(visible.map(x=>x.primaryEvent.id)).size,actual:found.length,unique:new Set(found).size,overlaps,tracks:layout.tracks,editionTotal:retained.length,editionUnique:new Set(retained).size,majorPreserved:required.every(x=>edition.items.some(y=>y.id===x.id)),visibleTracks:edition.tracks});
+        const first=jwsdTimelineWindow(full,view),second=jwsdTimelineWindow(full,{startX:view.startX+20,endX:view.endX+20});
+        const stable=first.items.every(x=>{const y=second.items.find(v=>v.id===x.id);return !y||x.track===y.track});
+        const windowEdition=jwsdTimelineEdition(first,{book:layer==='Livres bibliques',biography:layer==='Personnages',compact:scale<1});
+        const retainedWindow=windowEdition.items.flatMap(x=>x.group?x.events.map(e=>e.id):[x.id]).concat(windowEdition.hidden.map(e=>e.id));
+        checks.push({layer,scale,year,expected:new Set(visible.map(x=>x.primaryEvent.id)).size,actual:found.length,unique:new Set(found).size,overlaps,tracks:layout.tracks,editionTotal:retained.length,editionUnique:new Set(retained).size,majorPreserved:required.every(x=>edition.items.some(y=>y.id===x.id)),visibleTracks:edition.tracks,stable,windowCount:first.total,windowUnique:new Set(retainedWindow).size,windowRetained:retainedWindow.length});
       }
     }
     return {total:jwsdCorpusRecords.length,dated:dated.length,checks};
   });
   assert.ok(corpus.total>=400);
-  for(const c of corpus.checks){assert.equal(c.actual,c.expected,JSON.stringify(c));assert.equal(c.unique,c.expected,JSON.stringify(c));assert.ok(!c.overlaps,JSON.stringify(c));assert.equal(c.editionTotal,c.expected);assert.equal(c.editionUnique,c.expected);assert.ok(c.majorPreserved);assert.ok(c.visibleTracks<=c.tracks)}
+  for(const c of corpus.checks){assert.equal(c.actual,c.expected,JSON.stringify(c));assert.equal(c.unique,c.expected,JSON.stringify(c));assert.ok(!c.overlaps,JSON.stringify(c));assert.equal(c.editionTotal,c.expected);assert.equal(c.editionUnique,c.expected);assert.ok(c.majorPreserved);assert.ok(c.visibleTracks<=c.tracks);assert.ok(c.stable);assert.equal(c.windowCount,c.windowUnique);assert.equal(c.windowCount,c.windowRetained)}
   console.log('Embedded corpus: '+corpus.total+' raw records, '+corpus.dated+' dated; '+corpus.checks.length+' layer/viewport layout checks passed.');
   const model=await page.evaluate(()=>{
     const {books,points,periods}=fixture;
@@ -124,6 +129,30 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
   });
   assert.equal(budgets.tracks,3);assert.equal(budgets.hidden,9);assert.equal(budgets.expanded,12);assert.ok(['r0','r1','r11'].every(id=>budgets.visible.includes(id)));
   console.log('Editorial density: visible previews, 200 corpus coverage checks, expandable overflow, exact list and ruler label spacing verified.');
+  // A reign beginning off-screen keeps its label inside the visible portion,
+  // and a small pan moves the label, not the underlying chronology.
+  await page.evaluate(()=>renderTrial(4,360,false,1400));
+  const continued=page.locator('[data-event-id="reign1"]');
+  assert.equal(await continued.getAttribute('data-continuation'),'yes');
+  const label=continued.locator('.jwsd-new-tl-period-name');
+  assert.ok(await label.isVisible());
+  assert.equal(await label.locator('.jwsd-new-tl-continuation').textContent(),'‹');
+  const left1=await label.evaluate(el=>parseFloat(el.style.left));
+  const top1=await continued.evaluate(el=>el.style.top);
+  await page.evaluate(()=>renderTrial(4,360,false,1420));
+  const left2=await label.evaluate(el=>parseFloat(el.style.left));
+  assert.equal(left2-left1,20);
+  assert.equal(await continued.evaluate(el=>el.style.top),top1);
+  const titleAboveBar=await continued.evaluate(el=>el.querySelector('.jwsd-new-tl-period-name').getBoundingClientRect().bottom<=el.querySelector('.jwsd-new-tl-interval').getBoundingClientRect().top+1);
+  assert.ok(titleAboveBar);
+  const phase=await page.evaluate(()=>{
+    const ticks=Array.from({length:18},(_,i)=>({position:i*5,label:String(i*5)}));
+    const a=jwsdTimelineRuler(ticks,x=>x*5,{startX:0,endX:300}).filter(t=>t.show).map(t=>t.position);
+    const b=jwsdTimelineRuler(ticks.slice(1),x=>x*5,{startX:20,endX:320}).filter(t=>t.show).map(t=>t.position);
+    return a.filter(x=>x>=65&&x<=250).join(',')===b.filter(x=>x>=65&&x<=250).join(',');
+  });
+  assert.ok(phase);
+  console.log('Editorial continuity: full-corpus fixed-scale track assignment, preserved window records, pan-following period labels, separate duration strokes and stable ruler phase verified.');
   await page.evaluate(()=>renderTrial(.15,760,false));
   const books=page.locator('.jwsd-new-tl-lane[data-timeline-kind="books"]');
   await books.getByRole('button',{name:/Livres bibliques/}).click();
