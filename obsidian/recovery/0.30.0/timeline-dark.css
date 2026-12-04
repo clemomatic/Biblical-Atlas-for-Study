@@ -90,3 +90,14 @@
 }
 :host([data-jwsd-atlas-ux][data-jwsd-theme="dark"]) [data-testid="timeline-view"] .jwsd-new-tl-lane[data-timeline-kind="books"] .jwsd-new-tl-interval {background:transparent;}
 :host([data-jwsd-atlas-ux][data-jwsd-theme="dark"]) [data-testid="timeline-view"] .jwsd-new-tl-tick[data-major="yes"] i {opacity:.85;}
+
+/* Native utility declarations and transitions must not reintroduce light-theme ink. */
+:host([data-jwsd-atlas-ux][data-jwsd-theme="dark"]) [data-testid="timeline-view"] .jwsd-new-tl-lane > .jwsd-new-tl-heading > span:first-of-type {
+  color:var(--jwsd-text)!important;
+}
+:host([data-jwsd-atlas-ux][data-jwsd-theme="dark"]) [data-testid="timeline-view"] .jwsd-new-tl-heading small {
+  color:var(--jwsd-muted)!important;background:var(--jwsd-raised)!important;
+}
+:host([data-jwsd-atlas-ux]) [data-testid="timeline-view"] :is(.jwsd-new-tl-canvas,.jwsd-new-tl-canvas *, .jwsd-tl-mobile-toolbar,.jwsd-tl-mobile-toolbar *) {
+  transition-property:transform,opacity!important;
+}
