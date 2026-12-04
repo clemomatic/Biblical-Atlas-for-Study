@@ -14,7 +14,7 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
   await page.setContent('<div id="atlas" data-jwsd-atlas-ux></div>');
   await page.addScriptTag({path:path.join(modules,'react/umd/react.production.min.js')});
   await page.addScriptTag({path:path.join(modules,'react-dom/umd/react-dom.production.min.js')});
-  await page.addScriptTag({content:'const I={jsx:(tag,props,key)=>React.createElement(tag,{...props,key}),jsxs:(tag,props,key)=>React.createElement(tag,{...props,key})};const Ea=y=>String(y);function jD({label,width}){return I.jsx("div",{style:{width,height:44},"data-testid":"biographical-ribbon",children:label})}\n'+fs.readFileSync(process.argv[2],'utf8')});
+  await page.addScriptTag({content:'const $=React,I={jsx:(tag,props,key)=>React.createElement(tag,{...props,key}),jsxs:(tag,props,key)=>React.createElement(tag,{...props,key})};const Ea=y=>String(y);function jD({label,width}){return I.jsx("div",{style:{width,height:44},"data-testid":"biographical-ribbon",children:label})}\n'+fs.readFileSync(process.argv[2],'utf8')});
   await page.evaluate(css=>{
     const sh=document.querySelector('#atlas').attachShadow({mode:'open'});
     sh.innerHTML='<div data-testid="timeline-view"><div id="scroll" style="overflow:auto;height:660px;width:760px"><div id="app" style="width:1600px"></div></div></div>';
@@ -43,6 +43,27 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
       ReactDOM.flushSync(()=>root.render(React.createElement(App)));
     };
   },css);
+  // Use the authoritative records embedded in this exact bundle, not invented dates.
+  const corpus=await page.evaluate(()=>{
+    const dated=jwsdCorpusRecords.filter(r=>Number.isFinite(r.startYear)&&Number.isFinite(r.endYear??r.startYear)&&r.startYear!==0);
+    const layers=[...new Set(dated.map(r=>r.layer))];
+    const checks=[];
+    for(const scale of [.35,1.2,8,36,360])for(const year of [-1657,-607,1,33]){
+      const view={startX:(year+4100)*scale-180,endX:(year+4100)*scale+580};
+      for(const layer of layers){
+        const records=dated.filter(r=>r.layer===layer).map(r=>({startX:(r.startYear+4100)*scale,endX:((r.endYear??r.startYear)+4100)*scale,primaryEvent:{id:r.id,text:r.title,isPoint:r.startYear===(r.endYear??r.startYear),timelineLevel:r.zoomMin===0?'overview':'study'}}));
+        const visible=jwsdNewTimelineVisible(records,view);
+        const layout=jwsdNewTimelineLayout(visible,{book:layer==='Livres bibliques',biography:layer==='Personnages',compact:scale<1});
+        const found=layout.items.flatMap(x=>x.group?x.events.map(e=>e.id):[x.id]);
+        const overlaps=layout.items.some((a,i)=>layout.items.slice(i+1).some(b=>a.track===b.track&&a.left<b.right&&b.left<a.right));
+        checks.push({layer,scale,year,expected:new Set(visible.map(x=>x.primaryEvent.id)).size,actual:found.length,unique:new Set(found).size,overlaps,tracks:layout.tracks});
+      }
+    }
+    return {total:jwsdCorpusRecords.length,dated:dated.length,checks};
+  });
+  assert.ok(corpus.total>=400);
+  for(const c of corpus.checks){assert.equal(c.actual,c.expected,JSON.stringify(c));assert.equal(c.unique,c.expected,JSON.stringify(c));assert.ok(!c.overlaps,JSON.stringify(c))}
+  console.log('Embedded corpus: '+corpus.total+' raw records, '+corpus.dated+' dated; '+corpus.checks.length+' layer/viewport layout checks passed.');
   const model=await page.evaluate(()=>{
     const {books,points,periods}=fixture;
     const results=[];
@@ -76,6 +97,9 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
     });
     assert.ok(actual.stacked);assert.ok(!actual.collisions,JSON.stringify({scale,width,dark,actual}));assert.equal(actual.bg,dark?'rgb(21, 25, 31)':'rgb(250, 249, 246)');
   }
+  await page.evaluate(()=>renderTrial(1,760,false));
+  const denseBooks=page.locator('.jwsd-new-tl-lane[data-timeline-kind="books"]');
+  assert.equal(await denseBooks.getByRole('button',{name:/Livres bibliques/}).getAttribute('aria-expanded'),'false');
   await page.evaluate(()=>renderTrial(.15,760,false));
   const books=page.locator('.jwsd-new-tl-lane[data-timeline-kind="books"]');
   await books.getByRole('button',{name:/Livres bibliques/}).click();
