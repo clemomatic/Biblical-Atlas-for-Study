@@ -177,13 +177,30 @@ function jwsdEvidenceMarkdown(record,title,event,reviews){
   for(const claim of Object.keys(jwsdReviewClaims)){const entry=reviews?.[record?.id+":"+claim];if(entry)lines.push("\nRelecture personnelle — "+jwsdReviewClaims[claim]+": "+jwsdReviewState(record,entry)+"\nSource : "+entry.source+"\n"+entry.note)}
   return lines.join("\n");
 }
+// Presentation-only equivalents explicitly identified in the Alpha 52 audit.
+const jwsdDisplayPairs=[["samuel-onction-saul","event-wcg-onction-saul-1117"],["alliance-davidique","bm-alliance-david-1070"]];
+function jwsdSameDisplayedPeriod(a,b){
+  return a&&b&&!a.historicalPersonId&&!b.historicalPersonId&&Number.isFinite(a.startPos)&&Number.isFinite(a.endPos)&&a.startPos===b.startPos&&a.endPos===b.endPos&&!a.personalization&&!b.personalization;
+}
+function jwsdDisplayEvents(events,selected){
+  const byId=new Map(events.map(e=>[e.id,e])),hidden=new Set();
+  for(const [primary,alternate] of jwsdDisplayPairs){
+    if(jwsdSameDisplayedPeriod(byId.get(primary),byId.get(alternate)))hidden.add(selected===alternate?primary:alternate);
+  }
+  return events.filter(e=>!hidden.has(e.id));
+}
+function jwsdDisplayAlternates(event,events){
+  if(!event)return [];
+  const pair=jwsdDisplayPairs.find(ids=>ids.includes(event.id));
+  return pair?(events||[]).filter(e=>e.id!==event.id&&pair.includes(e.id)&&jwsdSameDisplayedPeriod(event,e)):[];
+}
 function jwsdDossier({entity,person,title,event,events,people,places,relations,onFit,onEvent,onPerson,onPlace,onInsert,onRelations,onReferences,reviewStore}){
   const reviews=jwsdUseReviews(reviewStore),record=jwsdRecordFor(entity,entity===person?person:null),profile=jwsdDatingProfile(record,event||entity);
   const refs=[...new Set((record?.citedReferences||[]).filter(r=>r!=="Atlas actuel"))];
   const urls=[...new Set(record?.sourceUrls||[])].map(jwsdEvidenceUrl).filter(Boolean);
   const nativeRefs=[...new Set([...(entity?.biblicalReferences||[]),...(entity?.documentaryReferences||[])])];
   const nativeSources=[...(entity?.sources||[]),...(entity?.encyclopediaReferences||[]).map(r=>({label:r.articleTitle,url:r.url}))];
-  const fit=onFit&&jwsdFitEvent(event),bounds=fit?[fit.start,fit.end]:null;
+  const alternatives=jwsdDisplayAlternates(event,events),fit=onFit&&jwsdFitEvent(event),bounds=fit?[fit.start,fit.end]:null;
   const around=bounds?(events||[]).filter(e=>e.id!==event.id&&Number.isFinite(e.startPos)&&Number.isFinite(e.endPos)&&!e.historicalOpenStart&&!e.historicalOpenEnd&&e.startPos<=bounds[1]&&e.endPos>=bounds[0]).sort((a,b)=>a.startPos-b.startPos):[];
   const linked=(entity?.associatedLocationIds||person?.associatedLocationIds||[]).map(id=>(places||[]).find(p=>p.id===id)).filter(Boolean);
   return I.jsxs("section",{className:"jwsd-study-dossier",children:[
@@ -211,6 +228,11 @@ function jwsdDossier({entity,person,title,event,events,people,places,relations,o
       I.jsx("button",{type:"button",className:"atlas-control",onClick:onReferences,children:"Toutes les sources"}),
       I.jsx("button",{type:"button",className:"atlas-control",onClick:onRelations,children:"Relations"}),
       record&&onInsert&&I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>onInsert(jwsdEvidenceMarkdown(record,title,event,reviews)),children:"Ajouter la justification à ma note"})
+    ]}),
+    alternatives.length>0&&I.jsxs("section",{className:"jwsd-dossier-native-sources",children:[
+      I.jsx("h4",{children:"Repères rapprochés dans la frise"}),
+      I.jsx("p",{className:"jwsd-dossier-muted",children:"Deux fiches du corpus décrivent ce même repère. Elles sont regroupées visuellement ; leurs sources et nuances restent distinctes et à relire."}),
+      ...alternatives.map(e=>I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>onEvent(e),children:e.text},e.id))
     ]}),
     around.length>0&&I.jsxs("details",{children:[I.jsx("summary",{children:"Dans la même fenêtre temporelle ("+around.length+")"}),I.jsx("p",{className:"jwsd-dossier-muted",children:"Chevauchement calculé des positions du corpus ; ne démontre ni rencontre, ni simultanéité certaine."}),I.jsx("div",{className:"jwsd-dossier-list",children:around.slice(0,30).map(e=>I.jsx("button",{type:"button",onClick:()=>onEvent(e),children:e.text},e.id))}),around.length>30&&I.jsx("p",{children:"30 premiers repères ; cadre la période pour explorer les autres."})]}),
     linked.length>0&&I.jsxs("details",{children:[I.jsx("summary",{children:"Lieux associés ("+linked.length+")"}),I.jsx("div",{className:"jwsd-dossier-list",children:linked.map(p=>I.jsx("button",{type:"button",onClick:()=>onPlace(p),children:p.name},p.id))})]})
