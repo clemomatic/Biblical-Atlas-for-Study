@@ -102,13 +102,13 @@ function jwsdNewTimelineLane({lane,viewport,selected,compact,collapsed,onToggle,
       const event=item.event,active=event.id===selected,certainty=event.certainty||"unspecified",uncertain=certainty==="possible"||certainty==="unknown"||certainty==="probable";
       const date=jwsdNewTimelineDate(event),label=biography?personName(event):item.label;
       const color=typeof event.defaultColor==="string"?(event.defaultColor.startsWith("#")||event.defaultColor.startsWith("rgb")?event.defaultColor:"rgb("+event.defaultColor+")"):null;
-      const tint=color&&CSS.supports("color",color)?{"--tl-lane-ink":color,"--tl-lane-fill":"color-mix(in srgb,"+color+" 12%,var(--jwsd-surface))"}:{};
+      const tint=color&&CSS.supports("color",color)?{"--tl-lane-ink":"color-mix(in srgb,"+color+" 65%,var(--jwsd-text))","--tl-lane-fill":"color-mix(in srgb,"+color+" 12%,var(--jwsd-surface))"}:{};
       const visibleStart=Math.max(item.start,viewport.startX),visibleEnd=Math.min(item.start+item.width,viewport.endX),labelOffset=Math.max(2,visibleStart-item.start+4),labelSpace=Math.max(0,visibleEnd-item.start-labelOffset-4);
       const showDate=!compact&&!item.point&&!biography&&!item.shortPeriod&&labelSpace>=Math.min(228,item.labelWidth)+Math.min(200,date.length*6+18);
       const calc=event.historicalPersonId?related?.get(event.historicalPersonId):undefined;
       const age=probe&&event.historicalPersonId&&probe.position>=event.startPos&&probe.position<=event.endPos?{offset:toX(probe.position)-item.start,label:probe.ages.get(event.historicalPersonId)?.label??"Âge inconnu",explanation:probe.ages.get(event.historicalPersonId)?.explanation??""}:undefined;
       const props={type:"button",className:"jwsd-new-tl-item"+(item.point?" is-point":biography?" is-person":" is-period"),style:{...tint,left:item.start,top,width:item.point?item.labelVisible?item.labelWidth+(event.icon?36:18):16:biography?Math.max(item.width,item.labelWidth+6):item.shortPeriod&&item.labelVisible?item.width+item.labelWidth+6:item.width},onMouseDown:e=>e.stopPropagation(),onClick:e=>{e.stopPropagation();onSelect(event)},"aria-label":label+" · "+date,"aria-pressed":active,"data-event-id":event.id,"data-certainty":certainty,"data-fuzzy-start":event.fuzzyStart?"yes":"no","data-fuzzy-end":event.fuzzyEnd?"yes":"no",title:label+" · "+date};
-      if(biography&&!item.point)return I.jsx("button",{...props,children:I.jsx(jD,{event,width:item.width,isActive:active,label,labelOffset:labelOffset,labelWidth:Math.min(item.labelWidth,Math.max(40,item.width-labelOffset)),markerOffset:calc&&related.marker!==null?related.marker-item.start:undefined,calculation:calc,probe:age})},item.id);
+      if(biography&&!item.point)return I.jsx("button",{...props,children:I.jsx(jD,{event,width:item.width,isActive:active,label,labelOffset:Math.min(Math.max(2,labelOffset),Math.max(2,item.width-40)),labelWidth:Math.min(item.labelWidth,Math.max(40,item.width-labelOffset)),markerOffset:calc&&related.marker!==null?related.marker-item.start:undefined,calculation:calc,probe:age})},item.id);
       if(item.point)return I.jsxs("button",{...props,children:[I.jsx("span",{className:"jwsd-new-tl-dot"+(uncertain?" is-uncertain":""),"aria-hidden":"true"}),item.labelVisible&&event.icon&&I.jsx("img",{className:"jwsd-new-tl-custom-icon",src:"data:image/png;base64,"+event.icon,alt:""}),item.labelVisible&&I.jsx("span",{className:"jwsd-new-tl-point-name",children:label})]},item.id);
       return I.jsxs("button",{...props,children:[I.jsx("span",{className:"jwsd-new-tl-interval"+(uncertain?" is-uncertain":""),style:item.shortPeriod?{width:item.width,right:"auto"}:undefined,"aria-hidden":"true"}),item.labelVisible&&(item.shortPeriod||labelSpace>=26)&&I.jsxs("span",{className:"jwsd-new-tl-period-name",style:item.shortPeriod?{left:item.width+6,maxWidth:item.labelWidth}:{left:labelOffset,maxWidth:labelSpace},children:[I.jsx("span",{className:"jwsd-new-tl-label-text",children:label}),showDate&&I.jsx("small",{className:"jwsd-new-tl-period-date",children:date})]})]},item.id);
     })}),
@@ -117,10 +117,10 @@ function jwsdNewTimelineLane({lane,viewport,selected,compact,collapsed,onToggle,
 }
 function jwsdNewTimelineCanvas({eras,books,lanes,ticks,viewport,toX,selected,compact,closed,onToggle,onSelect,onHover,onGroup,personName,related,probe,discovery,onDiscover}){
   const [bookChoice,setBookChoice]=$.useState(null);
-  const visibleBooks=jwsdNewTimelineVisible(books,viewport),bookLayout=jwsdNewTimelineLayout(visibleBooks,{book:true,selected,compact});
+  const visibleBooks=jwsdNewTimelineVisible(books,viewport);
   const selectedBook=books.some(record=>record.primaryEvent.id===selected);
   $.useEffect(()=>{if(selectedBook)setBookChoice(true)},[selected,selectedBook]);
-  const bookClosed=bookChoice===null?!selectedBook&&bookLayout.tracks>3:!bookChoice;
+  const bookClosed=bookChoice===false&&!selectedBook;
   const all=visibleBooks.length?[...lanes,{categoryName:"Livres bibliques",book:true,events:books,semanticLaneId:"books"}]:lanes;
   const ruler=jwsdTimelineRuler(ticks,toX,viewport),step=ruler.length>1?ruler[1].x-ruler[0].x:0;
   const grid=step>=28?{"--tl-grid-step":step+"px","--tl-grid-offset":((ruler[0].x%step)+step)%step+"px"}:{};
@@ -163,4 +163,15 @@ def patch_timeline_rebuild(bundle: bytes) -> bytes:
     end=s.index('hn=T=>',start)
     assert 'bi=(KE+YE+Ks)' in s[start:end]
     s=s[:start]+s[end:]
+    # Keep selection discoverable even when the automatic zoom-level filter would omit it.
+    old='ba=$.useMemo(()=>y.trim()?_e:_e.filter(T=>{if(ct.has(T.category))return!0;'
+    assert s.count(old)==1
+    s=s.replace(old,'ba=$.useMemo(()=>y.trim()?_e:_e.filter(T=>{if(ct.has(T.category)||T.id===o)return!0;',1)
+    old='[_e,y,vt,Pt,ct]),[jwsdGroup,jwsdSetGroup]'
+    assert s.count(old)==1
+    s=s.replace(old,'[_e,y,vt,Pt,ct,o]),[jwsdGroup,jwsdSetGroup]',1)
+    # The same list now also serves folded tracks, not only coincident points.
+    old='events.length+" événements proches sur la frise"'
+    assert s.count(old)==1
+    s=s.replace(old,'events.length+" éléments chronologiques à consulter"',1)
     return (s+'\n'+TIMELINE_REBUILD+'\n').encode()
