@@ -29,24 +29,50 @@ function jwsdStudyKey(key){
   const normalized=_d(key);if(!normalized)return null;
   const {type,id}=Xd(normalized);return type==="person"?"person:"+vi(id):normalized;
 }
-function jwsdStudyInfo(note,front,body,cache){
+function jwsdStudyDirectKeys(body,vault){
+  const keys=new Set();let fence=null,front=false,comment=false;
+  for(const [i,line] of String(body||"").split(/\r?\n/).entries()){
+    const trim=line.trim();
+    if(i===0&&trim==="---"){front=true;continue}
+    if(front){if(trim==="---"||trim==="...")front=false;continue}
+    const marker=trim.match(/^(\x60{3,}|~{3,})/);
+    if(marker){if(!fence)fence=marker[1];else if(marker[1][0]===fence[0]&&marker[1].length>=fence.length&&trim===marker[1])fence=null;continue}
+    if(fence)continue;
+    let clean=line;
+    if(comment){const end=clean.indexOf("-->");if(end<0)continue;clean=clean.slice(end+3);comment=false}
+    clean=clean.replace(/<!--.*?-->/g,"");
+    if(clean.includes("<!--")){clean=clean.split("<!--")[0];comment=true}
+    clean=clean.replace(/\x60+[^\x60]*\x60+/g,"");
+    for(const match of clean.matchAll(/\]\(<?(obsidian:\/\/atlas-biblique\?[^>\s)]+)>?\)/g)){
+      try{const u=new URL(match[1]);if(u.searchParams.get("vault")!==vault)continue;const key=jwsdStudyKey(u.searchParams.get("entity"));if(key)keys.add(key)}catch{}
+      if(keys.size>=100)return [...keys];
+    }
+  }
+  return [...keys];
+}
+function jwsdStudyInfo(note,front,body,cache,vault){
   const sections=jwsdStudyRead(body,front?.atlas_origin==="corpus-snapshot"&&!front?.atlas_primary);
   const links=[...new Set((cache?.links||[]).map(l=>l.link).filter(l=>typeof l==="string"))].slice(0,100);
-  const primary=jwsdStudyKey(front?.atlas_primary);
-  return {...note,keys:[...new Set(note.keys.map(jwsdStudyKey).filter(Boolean))],primary:primary&&note.keys.map(jwsdStudyKey).includes(primary)?primary:null,origin:front?.atlas_origin||"",sections,wikiLinks:links,studyTruncated:String(body||"").length>200000};
+  const primary=jwsdStudyKey(front?.atlas_primary),directKeys=jwsdStudyDirectKeys(body,vault);
+  return {...note,directKeys,keys:[...new Set(note.keys.map(jwsdStudyKey).filter(Boolean))],primary:primary&&note.keys.map(jwsdStudyKey).includes(primary)?primary:null,origin:front?.atlas_origin||"",sections,wikiLinks:links,studyTruncated:String(body||"").length>200000};
+}
+function jwsdStudyCandidate(note,front,body,cache,vault,path,title){
+  const base=note||{path,title,keys:[],kind:"research",references:[],warnings:[],studyCandidate:true};
+  const info=jwsdStudyInfo(base,front,body,cache,vault);
+  return note||info.directKeys.length||info.wikiLinks.length?info:null;
 }
 function jwsdStudyGraph(notes,catalog,resolve){
   const byPath=new Map(notes.map(n=>[n.path,n])),byKey=new Map(),edges=new Map(),enriched=[];
   for(const note of notes){
-    const explicit=[...new Set(note.keys.map(jwsdStudyKey).filter(Boolean))];
+    const explicit=[...new Set([...note.keys,...note.directKeys||[]].map(jwsdStudyKey).filter(Boolean))];
     const linked=new Map();
     for(const link of note.wikiLinks||[]){
       const path=resolve(link,note.path),target=byPath.get(path);
       if(!target||target.path===note.path)continue;
-      for(const key of target.keys.map(jwsdStudyKey).filter(Boolean))if(catalog.has(key)&&!explicit.includes(key))linked.set(key,target.path);
+      for(const key of [...target.keys,...target.directKeys||[]].map(jwsdStudyKey).filter(Boolean))if(catalog.has(key)&&!explicit.includes(key))linked.set(key,target.path);
     }
     const keys=[...new Set([...explicit,...linked.keys()])],data={...note,studyKeys:keys,studyLinks:[...linked].map(([key,path])=>({key,path}))};
-    enriched.push(data);
+    if(!note.studyCandidate||keys.length)enriched.push(data);else continue;
     for(const key of keys){
       if(!catalog.has(key))continue;
       const group=byKey.get(key)||[];group.push(data);byKey.set(key,group);
@@ -120,6 +146,14 @@ class JwsdStudyJump extends Y.FuzzySuggestModal{
   getItemText(item){return item.title+" · "+item.type}
   onChooseItem(item){this.host.openEntity(item.key)}
 }
+EN.prototype.jwsdRefreshGraph=function(){
+  if(!this.snapshot?.atlas)return;
+  const old=this.snapshot.studyGraph,prior=new Map(this.snapshot.notes.map(n=>[n.path,n])),raw=[...this.indexedNotes.values()].map(n=>prior.has(n.path)?{...n,warnings:prior.get(n.path).warnings}:n);
+  const graph=jwsdStudyGraph(raw,this.snapshot.atlas.catalog,(link,path)=>link.split("#")[0]?this.app.metadataCache.getFirstLinkpathDest(link.split("#")[0],path)?.path:null);
+  const signature=g=>JSON.stringify(g?.notes.map(n=>[n.path,n.studyKeys,n.studyLinks]).sort((a,b)=>a[0].localeCompare(b[0]))||[]);
+  if(signature(old)===signature(graph))return;
+  this.snapshot={...this.snapshot,notes:graph.notes,studyGraph:graph};this.listeners.forEach(fn=>fn());
+};
 EN.prototype.jwsdJumpFromNote=async function(file){
   await this.ready;
   if(!file||file.extension!=="md")throw Error("Ouvre une note Markdown.");
@@ -158,10 +192,12 @@ def patch_connected(bundle:bytes)->bytes:
     s=s[:start]+'async writeEntityNote(e){return this.createUnique(es(this.folder())+"/Fiches",e.title,"md",jwsdStudyTemplate(e,this.app.vault.getName(),this.version))}'+s[end:]
     once('## Sources et versets\n\n\n## Ma méditation\n\nQue m’apprend cette recherche sur Jéhovah ? Comment agir ?','## Mes références vérifiées\n\n\n## Mes conclusions\n\n\n## Mes applications\n')
     # Index body only for explicitly connected notes. Resolve wiki links on publish, never by title similarity.
-    once('const o=this.app.metadataCache.getFileCache(e)?.frontmatter,l=U4(i,e.basename,o);if(l&&o?.atlas_entity)try','const cache=this.app.metadataCache.getFileCache(e),o=cache?.frontmatter;let l=U4(i,e.basename,o);if(l)try{l=jwsdStudyInfo(l,o,e.stat?.size>2000000?"":await this.app.vault.cachedRead(e),cache);if(e.stat?.size>2000000)l.studyTruncated=true}catch{l.warnings.push("Aperçu de note indisponible.")}if(l&&o?.atlas_entity&&o.atlas_data!==void 0)try')
+    once('const o=this.app.metadataCache.getFileCache(e)?.frontmatter,l=U4(i,e.basename,o);if(l&&o?.atlas_entity)try','const cache=this.app.metadataCache.getFileCache(e),o=cache?.frontmatter;let l=U4(i,e.basename,o);try{const large=e.stat?.size>2000000;l=jwsdStudyCandidate(l,o,large?"":await this.app.vault.cachedRead(e),cache,this.app.vault.getName(),i,e.basename);if(l&&large)l.studyTruncated=true}catch{if(l)l.warnings.push("Aperçu de note indisponible.")}if(l&&o?.atlas_entity&&o.atlas_data!==void 0)try')
     once('async indexAll(){await Promise.all(this.app.vault.getMarkdownFiles().map(e=>this.indexFile(e,!1))),this.publish()}','async indexAll(){const files=this.app.vault.getMarkdownFiles();let index=0;await Promise.all(Array.from({length:Math.min(6,files.length)},async()=>{while(index<files.length)await this.indexFile(files[index++],!1)}));this.publish()}')
     once('this.snapshot={notes:i.map(o=>n.diagnostics.has(o.path)?{...o,warnings:[...o.warnings,...n.diagnostics.get(o.path)]}:o),settings:this.settings,atlas:n},','const notes=i.map(o=>n.diagnostics.has(o.path)?{...o,warnings:[...o.warnings,...n.diagnostics.get(o.path)]}:o),studyGraph=jwsdStudyGraph(notes,n.catalog,(link,path)=>link.split("#")[0]?this.app.metadataCache.getFirstLinkpathDest(link.split("#")[0],path)?.path:null);this.snapshot={notes:studyGraph.notes,studyGraph,settings:this.settings,atlas:n},')
     once('this.addCommand({id:"open-atlas",name:"Ouvrir l’Atlas",callback:()=>this.run(this.openAtlas())}),','this.addCommand({id:"open-atlas",name:"Ouvrir l’Atlas",callback:()=>this.run(this.openAtlas())}),this.addCommand({id:"atlas-connected-note",name:"Explorer les fiches liées à la note active",callback:()=>this.run(this.jwsdJumpFromNote(this.app.workspace.getActiveFile()))}),')
+    # Resolve links again after Obsidian finishes resolving metadata (including rename or creation).
+    once('this.registerEvent(this.app.metadataCache.on("changed",p=>this.run(this.indexFile(p)))),','this.registerEvent(this.app.metadataCache.on("changed",p=>this.run(this.indexFile(p)))),this.registerEvent(this.app.metadataCache.on("resolved",()=>{clearTimeout(this.jwsdGraphTimer);this.jwsdGraphTimer=setTimeout(()=>this.jwsdRefreshGraph(),180)})),this.register(()=>clearTimeout(this.jwsdGraphTimer)),')
     # Surface the same live graph in both standard and floating Atlas, with native controls.
     once('reviewStore:jwsdReviewAdapter(t),linkForSelection:','reviewStore:jwsdReviewAdapter(t),studyHub:jwsdStudyHub(t,n),linkForSelection:')
     once('pe=$.useMemo(()=>l?n.notes.filter(de=>de.keys.includes(l.key)):[],[n.notes,l?.key])','pe=$.useMemo(()=>l?n.studyGraph?.byKey.get(l.key)||[]:[],[n.studyGraph,l?.key])')
