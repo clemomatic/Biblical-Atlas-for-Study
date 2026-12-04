@@ -21,7 +21,7 @@ function jwsdResultUrl(value,base,kind="document"){
     if(kind==="search"){
       const b=new URL(base);
       if(u.pathname!==b.pathname||!/^\/fr\/wol\/(?:s|l)\/r30\/lp-f$/.test(u.pathname))return null;
-      const params=x=>[...x.searchParams.entries()].filter(([k])=>k!=="pg").map(([k,v])=>k+"\0"+v).sort().join("\1");
+      const params=x=>JSON.stringify([...x.searchParams.entries()].filter(([k])=>k!=="pg").map(([k,v])=>JSON.stringify([k,v])).sort());
       if(params(u)!==params(b)||!/^\d{1,5}$/.test(u.searchParams.get("pg")||"1"))return null;
       u.hash="";return u.href;
     }
@@ -77,7 +77,7 @@ function jwsdSearchRender(view){
 async function jwsdRunSearch(view,explicitUrl=null){
   const intent=jwsdSearchIntent(view.query,view.searchScope,view.searchMatch);
   if(!intent){new Y.Notice("Saisis un sujet ou une référence à rechercher.");return}
-  if(intent.kind==="reference"&&!explicitUrl){view.focusReference(intent.url,intent.query);return}
+  if(intent.kind==="reference"&&!explicitUrl){const session=jwsdSearchSession(view);session.sequence++;if(session.current?.status==="loading")session.current=null;view.focusReference(intent.url,intent.query);return}
   const session=jwsdSearchSession(view),url=explicitUrl||intent.url;
   if(explicitUrl&&!jwsdResultUrl(explicitUrl,intent.url,"search"))return;
   if(session.current?.url===url&&session.current.status==="loading")return;
@@ -130,7 +130,7 @@ function jwsdRenderSearchResults(view,root){
   status.textContent=current.status==="loading"?"Recherche en cours…":current.status==="empty"?"Aucun résultat signalé par WOL.":current.status==="ok"?"Résultats dans l’ordre de WOL.":current.status==="http"?"WOL a répondu HTTP "+current.code+". Ouvre la page officielle.":current.status==="timeout"?"Le délai de réponse est dépassé.":current.status==="network"?"Connexion à WOL indisponible.":"La réponse WOL n’a pas pu être interprétée. Elle ne signifie pas qu’il n’y a aucun résultat.";
   const actions=panel.createDiv({cls:"jwsd-inline-search-actions"});
   He(actions,"Page officielle","external-link",()=>void view.host.openWolSearchTab(current.url));
-  if(!["loading","ok","empty"].includes(current.status))He(actions,"Réessayer","refresh-cw",()=>void jwsdRunSearch(view,current.failedPage||null));
+  if(!["loading","ok","empty"].includes(current.status))He(actions,"Réessayer","refresh-cw",()=>void jwsdRunSearch(view,intent?.url===current.base?current.failedPage||null:null));
   const saved=view.host.getResearchCollection().captures;
   for(const row of current.rows){
     const card=panel.createEl("article",{cls:"jwsd-inline-search-result"});
@@ -145,7 +145,7 @@ function jwsdRenderSearchResults(view,root){
     He(buttons,"Ajouter à ma note","file-plus",()=>view.insertMarkdownLink(row.label,row.url));
     He(buttons,"Source","external-link",()=>void view.host.openWolArticleTab({label:row.label,url:row.url,kind:"document",origin:"pinned"}));
   }
-  if(current.next)He(panel,"Afficher la page suivante","chevron-down",()=>void jwsdRunSearch(view,current.next),true);
+  if(current.next&&intent?.url===current.base)He(panel,"Afficher la page suivante","chevron-down",()=>void jwsdRunSearch(view,current.next),true);
 }
 """
 def patch_inline_search(bundle: bytes) -> bytes:
@@ -155,7 +155,7 @@ def patch_inline_search(bundle: bytes) -> bytes:
         assert s.count(old)==1, 'Search anchor missing or ambiguous: '+old[:130]
         s=s.replace(old,new,1)
     old='openSearch(){if(!this.query.trim()){new Y.Notice("Saisis un sujet ou une référence à rechercher.");return}const e=this.officialSearchUrl();this.updateArchive(IR(this.archive,{query:this.query,scope:this.searchScope,match:this.searchMatch,url:e,planId:this.researchDesk.activeId}),!1),this.host.openWolSearchTab(e)}'
-    once(old,'openSearch(){this.host._uxRememberNote?.();void jwsdRunSearch(this)}')
+    once(old,'openSearch(){if(!this.host._uxNoteTargetPath)this.host._uxRememberNote?.();void jwsdRunSearch(this)}')
     once('if(this.query=a,Va(a)||la(a)||cp(a).some(i=>i.from===0&&i.to===a.length)||/^(?:w\\d{2}|g\\d{2}|mwb\\d{2}|it-\\d)/i.test(a)){this.focusReference(a);return}this.setTab("wol"),this.openSearch()',
          'this.query=a,this.searchScope="all",this.setTab("wol"),this.openSearch()')
     once('const v=this.scroller.createEl("details",{cls:"biblelab-wol-extras"})',
