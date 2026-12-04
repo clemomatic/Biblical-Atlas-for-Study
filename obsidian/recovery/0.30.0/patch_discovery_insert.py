@@ -31,8 +31,10 @@ function jwsdDiscoverySection(editor,kind){
     if(h)heads.push({line:i,level:h[1].length,label:h[2].normalize("NFD").replace(/\\p{M}/gu,"").toLowerCase().trim()});
   }
   if(front||fence||comment)return {invalid:true};
-  const match=kind==="research"?/^(?:mes )?(?:recherches(?: et observations)?|observations)$/ : /^(?:mes )?(?:references(?: et sources examinees| verifiees| bibliques)?|sources(?: et versets)?|versets)$/;
-  const candidates=heads.filter(h=>h.level>=2&&match.test(h.label));
+  const match=kind==="research"?/^(?:mes )?(?:recherches(?: et observations)?|observations)$/ : /^(?:mes )?(?:references(?: et sources examinees| verifiees)?|sources(?: et versets)?|versets)$/;
+  const matches=heads.filter(h=>h.level>=2&&match.test(h.label));
+  const personal=matches.filter(h=>h.label.startsWith("mes "));
+  const candidates=personal.length?personal:matches.filter(h=>h.label!=="sources");
   if(candidates.length>1)return {ambiguous:true};
   if(candidates.length){
     const h=candidates[0],end=heads.find(next=>next.line>h.line&&next.level<=h.level)?.line??n;
