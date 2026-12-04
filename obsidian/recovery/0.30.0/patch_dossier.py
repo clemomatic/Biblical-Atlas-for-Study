@@ -6,19 +6,15 @@ DOSSIER_HELPER=r"""function jwsdDatingProfile(record,event={}){
   const precisions=[raw.startPrecision,raw.endPrecision].filter(Boolean).map(fold);
   const confidence=fold(raw.confidence),uncertain=event.fuzzyStart||event.fuzzyEnd||event.historicalOpenStart||event.historicalOpenEnd;
   const noDate=record?!Number.isFinite(raw.startYear):!Number.isFinite(event.startYear);
-  let level=0;
-  if(!noDate){
-    if(precisions.some(p=>/inconnue|future|relative|avant|apres|borne ouverte|a verifier|thematique/.test(p))||event.historicalOpenStart||event.historicalOpenEnd)level=1;
-    else if(precisions.some(p=>/approximative|estime|estimation|intervalle|saison|mois|harmonisation|deduction/.test(p))||/convention|deduction|estimation/.test(fold(method))||uncertain)level=2;
-    else if(precisions.length&&precisions.every(p=>/jour et mois|annee publiee|annee calculee|annee historique|duree biblique/.test(p)))level=4;
-    else level=record?3:0;
-    if(confidence==="faible")level=Math.min(level,1);
-    else if(confidence==="moyenne"||event.certainty==="possible")level=Math.min(level,2);
-    else if(event.certainty==="probable")level=Math.min(level,3);
-    if(confidence==="a determiner"||event.certainty==="unknown")level=Math.min(level,1);
-  }
-  const labels=["Indéterminée","Repère relatif / ouvert","Approximative","Encadrée","Bornes précises déclarées"];
-  return {level,label:labels[level],method,confidence:raw.confidence||"Non renseignée",verified:false};
+  const precision=noDate?"Sans ancre absolue":precisions.some(p=>/inconnue|future|relative|avant|apres|borne ouverte|a verifier|thematique/.test(p))||event.historicalOpenStart||event.historicalOpenEnd?"Relative ou ouverte":precisions.some(p=>/approximative|estime|estimation|intervalle|saison|mois|harmonisation|deduction/.test(p))||uncertain?"Approximative":precisions.length?"Bornes déclarées":"Non renseignée";
+  let level=({"tres elevee":4,"elevee":3,"moyenne":2,"faible":1,"a determiner":0})[confidence]??0;
+  if(/convention visuelle/.test(fold(method)))level=Math.min(level,1);
+  else if(/deduction narrative/.test(fold(method)))level=Math.min(level,2);
+  if(event.certainty==="possible")level=Math.min(level,2);
+  if(event.certainty==="unknown")level=0;
+  if(!record)level=0;
+  const labels=["Non évaluée","Hypothèse","Plausible","Confiance élevée déclarée","Confiance très élevée déclarée"];
+  return {level,label:labels[level],precision,method,confidence:raw.confidence||"Non renseignée",verified:false};
 }
 function jwsdCorpusIndex(records){
   const ids=new Map();
@@ -29,7 +25,7 @@ let jwsdRawIndex;
 function jwsdRecordFor(entity,person){
   if(!jwsdRawIndex)jwsdRawIndex=jwsdCorpusIndex(uM);
   // Never match a title or a date by similarity. Only an unambiguous stable ID.
-  for(const id of [entity?.id,person?.legacyEventId,person?.id]){
+  for(const id of [entity?.authoritativeRecordId,entity?.id,person?.legacyEventId,person?.id]){
     const matches=jwsdRawIndex.get(id);
     if(matches?.length===1)return matches[0];
   }
@@ -66,14 +62,14 @@ function jwsdFitEvent(event){
   return Number.isFinite(end)&&end>=event.startPos?{start:event.startPos,end}:null;
 }
 function jwsdCertaintyMeter({profile}){
-  return I.jsxs("div",{className:"jwsd-dating-meter","aria-label":"Précision chronologique : "+profile.label,children:[
+  return I.jsxs("div",{className:"jwsd-dating-meter","aria-label":"Indice de confiance chronologique : "+profile.label,children:[
     I.jsx("span",{className:"jwsd-dating-bars","aria-hidden":"true",children:[1,2,3,4].map(n=>I.jsx("i",{"data-active":n<=profile.level?"yes":"no"},n))}),
     I.jsx("strong",{children:profile.label})
   ]});
 }
 function jwsdEvidenceMarkdown(record,title,event){
   const p=jwsdDatingProfile(record,event);
-  const lines=["**"+String(title).replace(/\n/g," ")+" — datation**","- Précision : "+p.label,"- Méthode déclarée : "+p.method,"- État : justification et sources à relire."];
+  const lines=["**"+String(title).replace(/\n/g," ")+" — datation**","- Indice de confiance : "+p.label,"- Précision : "+p.precision,"- Méthode déclarée : "+p.method,"- État : justification et sources à relire."];
   if(record?.startLabel)lines.push("- Début : "+record.startLabel);
   if(record?.endLabel)lines.push("- Fin : "+record.endLabel);
   if(record?.notes)lines.push("\nJustification du corpus (non relue) : "+record.notes);
@@ -92,11 +88,11 @@ function jwsdDossier({entity,person,title,event,events,people,places,relations,o
     I.jsx("h3",{children:"Repères d’étude"}),
     record?I.jsxs(I.Fragment,{children:[
       I.jsx(jwsdCertaintyMeter,{profile}),
-      I.jsx("p",{className:"jwsd-dossier-muted",children:"Précision de la datation, non certitude du récit biblique. Indice descriptif, sans probabilité chiffrée."}),
+      I.jsx("p",{className:"jwsd-dossier-muted",children:"Confiance dans le positionnement chronologique selon le corpus, non dans le récit biblique. Indice ordinal, non une probabilité ni une validation de source."}),
       I.jsxs("dl",{children:[
         I.jsx("dt",{children:"Début déclaré"}),I.jsx("dd",{children:record.startLabel||"Non déterminé"}),
         I.jsx("dt",{children:"Fin déclarée"}),I.jsx("dd",{children:record.endLabel||"Non déterminée"}),
-        I.jsx("dt",{children:"Méthode"}),I.jsx("dd",{children:profile.method}),
+        I.jsx("dt",{children:"Précision"}),I.jsx("dd",{children:profile.precision}),I.jsx("dt",{children:"Méthode"}),I.jsx("dd",{children:profile.method}),
         I.jsx("dt",{children:"Confiance du corpus"}),I.jsx("dd",{children:profile.confidence}),
         I.jsx("dt",{children:"Contrôle documentaire"}),I.jsx("dd",{children:"À relire — présence de sources, pas preuve de vérification"})
       ]}),
@@ -119,14 +115,14 @@ function jwsdAuditDialog({onClose}){
   const rows=$.useMemo(()=>{const ids=jwsdCorpusIndex(uM);return uM.map(r=>jwsdAuditRecord(r,ids))},[]);
   const shown=rows.filter(r=>(!only||r.issues.length)&&[r.title,r.id,r.profile.method].join(" ").toLocaleLowerCase("fr").includes(query.toLocaleLowerCase("fr")));
   const counts=[0,0,0,0,0];for(const row of rows)counts[row.profile.level]++;
-  return I.jsxs("dialog",{open:true,className:"jwsd-corpus-audit",role:"dialog","aria-label":"Registre documentaire du corpus",children:[
+  return I.jsxs("dialog",{open:true,className:"jwsd-corpus-audit",role:"dialog",onKeyDown:e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();onClose()}},"aria-label":"Registre documentaire du corpus",children:[
     I.jsx("h2",{children:"Registre documentaire"}),
     I.jsx("button",{type:"button",className:"atlas-control",onClick:onClose,children:"Fermer"}),
     I.jsx("p",{children:rows.length+" fiches sources · "+rows.filter(r=>r.issues.length).length+" à examiner sur des contrôles structurels. Aucune source n’est déclarée relue par cet audit."}),
     I.jsx("div",{className:"jwsd-dossier-list",children:counts.map((n,i)=>I.jsx("span",{children:i+"/4 · "+n+" fiche(s)"},i))}),
     I.jsx("input",{type:"search",value:query,placeholder:"Titre, identifiant, méthode",onChange:e=>{setQuery(e.target.value);setLimit(40)},"aria-label":"Filtrer le registre"}),
     I.jsxs("label",{children:[I.jsx("input",{type:"checkbox",checked:only,onChange:e=>setOnly(e.target.checked)})," Contrôles structurels à examiner"]}),
-    I.jsx("div",{className:"jwsd-audit-results",children:shown.slice(0,limit).map(r=>I.jsxs("details",{children:[I.jsx("summary",{children:r.title+" · "+r.id}),I.jsx(jwsdCertaintyMeter,{profile:r.profile}),I.jsx("p",{children:r.profile.method+" · "+r.review}),I.jsx("p",{children:r.issues.length?r.issues.join(" ; "):"Aucune anomalie structurelle détectée par ces contrôles."})]},r.id))}),
+    I.jsx("div",{className:"jwsd-audit-results",children:shown.slice(0,limit).map(r=>I.jsxs("details",{children:[I.jsx("summary",{children:r.title+" · "+r.id}),I.jsx(jwsdCertaintyMeter,{profile:r.profile}),I.jsx("p",{children:r.profile.method+" · "+r.profile.precision+" · "+r.review}),I.jsx("p",{children:r.issues.length?r.issues.join(" ; "):"Aucune anomalie structurelle détectée par ces contrôles."})]},r.id))}),
     shown.length>limit&&I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>setLimit(limit+40),children:"Afficher 40 autres fiches"})
   ]});
 }
