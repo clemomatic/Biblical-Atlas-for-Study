@@ -5,7 +5,7 @@ TIMELINE_MOBILE_HELPER=r"""function jwsdUseAtlasWidth(ref){
     const el=ref.current;if(!el)return;
     const measure=()=>setWidth(Math.round(el.getBoundingClientRect().width));
     measure();const observer=new ResizeObserver(measure);observer.observe(el);return()=>observer.disconnect();
-  },[ref]);
+  });
   return width;
 }
 function jwsdZoomTarget(scale,anchor,ratio,span,width,min,max){
@@ -109,6 +109,13 @@ def patch_timeline_mobile(bundle:bytes)->bytes:
     s=s[:start]+'''return $.useEffect(()=>{if(!o||!g||!U.current)return;const event=a.find(se=>se.id===o),el=U.current;if(!event||!el.clientWidth)return;const x=Ta(event.startPos),end=Ta(event.isPoint?event.startPos:event.endPos);if(end>=el.scrollLeft&&x<=el.scrollLeft+el.clientWidth)return;const scale=event.timelineLevel==="detail"&&z<qa?12:z;ur(scale,el.clientWidth/2,(event.startPos-ta)/Ve)},[o,g]),'''+s[end:]
     once('onClick:()=>ur(z/2,(U.current?.clientWidth||0)/2)','onClick:()=>jwsdZoom.relative(1/1.5,(U.current?.clientWidth||0)/2)')
     once('onClick:()=>ur(z*2,(U.current?.clientWidth||0)/2)','onClick:()=>jwsdZoom.relative(1.5,(U.current?.clientWidth||0)/2)')
+    once('hn=T=>{U.current&&(_(!0),be(T.pageX-U.current.offsetLeft),K(U.current.scrollLeft))}', 'hn=T=>{if(T.button!==0||T.target.closest?.("button,input,select,summary,a,textarea"))return;U.current&&(_(!0),be(T.clientX),K(U.current.scrollLeft))}')
+    once('const Me=(T.pageX-U.current.offsetLeft-le)*1.5;', 'const Me=T.clientX-le;')
     once('className:"relative z-30 flex min-h-13 shrink-0 items-center gap-2 border-b','className:"jwsd-tl-mobile-toolbar relative z-30 flex min-h-13 shrink-0 items-center gap-2 border-b')
-    once('className:"ml-auto hidden text-xs font-medium tabular-nums text-[var(--color-ink-soft)] lg:block",children:["Centre · ",Ea(st)]','className:"jwsd-tl-centre ml-auto text-xs font-medium tabular-nums text-[var(--color-ink-soft)]",children:["Centre · ",Ea(st<0?st:st+1)]')
+    once('className:"ml-auto hidden text-xs font-medium tabular-nums text-[var(--color-ink-soft)] lg:block",children:["Centre · ",Ea(st)]','className:"jwsd-tl-centre ml-auto text-xs font-medium tabular-nums text-[var(--color-ink-soft)]",children:["Centre · ",Ea(ND(Za((D.startX+D.endX)/2)))]')
+    # Move the exact-year form into a compact disclosure; no extra scrolling row.
+    start=s.index('I.jsxs("form",{className:"jwsd-atlas-year",')
+    end=s.index(',I.jsxs("button",{type:"button",onClick:h,"aria-label":"À ce moment-là"',start)
+    form=s[start:end]
+    s=s[:start]+'I.jsxs("details",{className:"jwsd-tl-year-disclosure",children:[I.jsx("summary",{children:"Aller à une année"}),'+form+']})'+s[end:]
     return (s+'\n'+TIMELINE_MOBILE_HELPER+'\n').encode()
