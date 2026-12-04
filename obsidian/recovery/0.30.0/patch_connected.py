@@ -1,7 +1,7 @@
 """Alpha 44–52: extend the existing Markdown index and native personal entities.
 No migration of user notes; no inferred historical facts from study links."""
 CONNECTED_HELPER=r"""const jwsdStudySections=[
- ["questions","Questions"],["recherches","Recherches"],["references","Références"],["conclusions","Conclusions"],["applications","Applications"]
+ ["questions","Questions"],["recherches","Recherches"],["references","Références notées"],["conclusions","Conclusions"],["applications","Applications"]
 ];
 function jwsdStudyFold(text){return String(text||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim()}
 function jwsdStudyRead(text){
@@ -17,7 +17,7 @@ function jwsdStudyRead(text){
     const heading=line.match(/^#{1,6}\s+(.+?)\s*#*\s*$/);
     if(heading){
       const h=jwsdStudyFold(heading[1]);
-      current=/question/.test(h)?"questions":/observation|recherche|contexte/.test(h)?"recherches":/reference|source|verset/.test(h)?"references":/conclusion|retiens|meditation/.test(h)?"conclusions":/application/.test(h)?"applications":null;
+      current=/corpus/.test(h)?null:/question/.test(h)?"questions":/observation|recherche|contexte/.test(h)?"recherches":/reference|source|verset/.test(h)?"references":/conclusion|retiens|meditation/.test(h)?"conclusions":/application/.test(h)?"applications":null;
       continue;
     }
     if(!current||!trim||/^<!--|^>\s*\[!|^>\s*Cette fiche/.test(trim)||/^(?:[-*]\s*)?(?:a completer[.!]?|qu.est-ce que je souhaite comprendre\s*\?|que m.apprend cette recherche sur jehovah\s*\?\s*comment agir\s*\?|consulter .+ dans la fiche atlas[.!]?)$/i.test(jwsdStudyFold(trim)))continue;
@@ -69,7 +69,7 @@ function jwsdStudyTemplate(selection,vault,version){
   const e=selection.entity,kind=selection.type,refs=e.biblicalReferences||[],sources=[...(e.sources||[]).map(r=>w1(r.label,r.url)),...(e.encyclopediaReferences||[]).map(r=>w1(r.articleTitle,r.url))];
   const prompt={person:"Quels choix, qualités et relations éclairent ce personnage ?",place:"Que révèle la géographie de ce lieu sur les récits ?",event:"Quel contexte explique cet événement ?",route:"Que révèlent les étapes et la géographie de ce déplacement ?"}[kind]||"";
   return Zh({atlas_schema:1,atlas_kind:"research",atlas_primary:selection.key,atlas_entities:[selection.key],atlas_origin:"corpus-snapshot",atlas_corpus_version:version,atlas_references:[]})+
-  "# "+Tu(selection.title)+"\n\n[Explorer dans l’Atlas]("+Zf(selection.key,vault)+")\n\n> [!info] Repère documentaire\n> "+prompt+" Les références suggérées ci-dessous sont un instantané à vérifier. Les sections personnelles ne seront jamais réécrites par le plugin.\n\n## Repères du corpus\n\n"+(e.description||"")+"\n\n## Sources proposées par le corpus\n\n"+[...refs.map(Tu),...sources].map(r=>"- "+r).join("\n")+"\n\n## Mes questions\n\n\n## Mes recherches et observations\n\n\n## Mes références vérifiées\n\n\n## Mes conclusions\n\n\n## Mes applications\n\n";
+  "# "+Tu(selection.title)+"\n\n[Explorer dans l’Atlas]("+Zf(selection.key,vault)+")\n\n> [!info] Repère documentaire\n> "+prompt+" Les références suggérées ci-dessous sont un instantané à vérifier. Les sections personnelles ne seront jamais réécrites par le plugin.\n\n## Repères du corpus\n\n"+(e.description||"")+"\n\n## Sources proposées par le corpus\n\n"+[...refs.map(Tu),...sources].map(r=>"- "+r).join("\n")+"\n\n## Mes questions\n\n\n## Mes recherches et observations\n\n\n## Mes références et sources examinées\n\n\n## Mes conclusions\n\n\n## Mes applications\n\n";
 }
 function jwsdStudyProgress(note){
   // Ignore suggested corpus sources; count presence of student-authored material only.
@@ -90,7 +90,7 @@ function jwsdStudyPanel({hub,entityKey}){
     I.jsx("h3",{children:"Mon étude connectée"}),
     I.jsx("p",{className:"jwsd-dossier-muted",children:notes.length?notes.length+" note(s) du coffre reliée(s) à cette fiche.":"Aucune note reliée. Crée une fiche d’étude ou associe une note existante."}),
     I.jsxs("div",{className:"jwsd-dossier-actions",children:[
-      I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>hub.ensure(item),children:notes.some(n=>n.primary===entityKey||n.origin==="corpus-snapshot")?"Ouvrir ma fiche d’étude":"Créer ma fiche d’étude"}),
+      I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>hub.ensure(item),children:notes.some(n=>n.primary===entityKey||n.origin==="corpus-snapshot"||n.uid&&entityKey===n.kind+":vault-"+n.uid)?"Ouvrir ma fiche d’étude":"Créer ma fiche d’étude"}),
       I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>hub.link(item),children:"Relier une note"}),
       I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>hub.research([entityKey]),children:"Nouvelle recherche liée"})
     ]}),
@@ -151,7 +151,7 @@ def patch_connected(bundle:bytes)->bytes:
     once('event:"Événement sur la frise",place:"Lieu sur la carte"','event:"Événement / période sur la frise",person:"Personnage personnel",place:"Lieu sur la carte"')
     once('if(n==="event"&&(D.startYear=SA(o.trim())','if((n==="event"||n==="person")&&(D.startYear=SA(o.trim())')
     # Prevent selecting an arbitrary research note when opening the canonical study.
-    once('const i=this.notes().find(g=>g.keys.includes(e.key)),n=i&&this.app.vault.getAbstractFileByPath(i.path);','const candidates=this.notes().filter(g=>g.keys.includes(e.key)&&(g.primary===e.key||g.origin==="corpus-snapshot"));if(candidates.length>1)throw Error("Plusieurs fiches d’étude principales existent ; ouvre celle que tu souhaites depuis le dossier.");const i=candidates[0],n=i&&this.app.vault.getAbstractFileByPath(i.path);')
+    once('const i=this.notes().find(g=>g.keys.includes(e.key)),n=i&&this.app.vault.getAbstractFileByPath(i.path);','const candidates=this.notes().filter(g=>g.keys.includes(e.key)&&(g.primary===e.key||g.origin==="corpus-snapshot"||g.uid&&e.key===g.kind+":vault-"+g.uid));if(candidates.length>1)throw Error("Plusieurs fiches d’étude principales existent ; ouvre celle que tu souhaites depuis le dossier.");const i=candidates[0],n=i&&this.app.vault.getAbstractFileByPath(i.path);')
     start=s.index('async writeEntityNote(e){')
     end=s.index('async createResearch(e){',start)
     assert 'corpus-snapshot' in s[start:end]
@@ -160,7 +160,7 @@ def patch_connected(bundle:bytes)->bytes:
     # Index body only for explicitly connected notes. Resolve wiki links on publish, never by title similarity.
     once('const o=this.app.metadataCache.getFileCache(e)?.frontmatter,l=U4(i,e.basename,o);if(l&&o?.atlas_entity)try','const cache=this.app.metadataCache.getFileCache(e),o=cache?.frontmatter;let l=U4(i,e.basename,o);if(l)try{l=jwsdStudyInfo(l,o,await this.app.vault.cachedRead(e),cache)}catch{l.warnings.push("Aperçu de note indisponible.")}if(l&&o?.atlas_entity&&o.atlas_data!==void 0)try')
     once('async indexAll(){await Promise.all(this.app.vault.getMarkdownFiles().map(e=>this.indexFile(e,!1))),this.publish()}','async indexAll(){const files=this.app.vault.getMarkdownFiles();let index=0;await Promise.all(Array.from({length:Math.min(6,files.length)},async()=>{while(index<files.length)await this.indexFile(files[index++],!1)}));this.publish()}')
-    once('this.snapshot={notes:i.map(o=>n.diagnostics.has(o.path)?{...o,warnings:[...o.warnings,...n.diagnostics.get(o.path)]}:o),settings:this.settings,atlas:n},','const notes=i.map(o=>n.diagnostics.has(o.path)?{...o,warnings:[...o.warnings,...n.diagnostics.get(o.path)]}:o),studyGraph=jwsdStudyGraph(notes,n.catalog,(link,path)=>this.app.metadataCache.getFirstLinkpathDest(link.split("#")[0],path)?.path);this.snapshot={notes:studyGraph.notes,studyGraph,settings:this.settings,atlas:n},')
+    once('this.snapshot={notes:i.map(o=>n.diagnostics.has(o.path)?{...o,warnings:[...o.warnings,...n.diagnostics.get(o.path)]}:o),settings:this.settings,atlas:n},','const notes=i.map(o=>n.diagnostics.has(o.path)?{...o,warnings:[...o.warnings,...n.diagnostics.get(o.path)]}:o),studyGraph=jwsdStudyGraph(notes,n.catalog,(link,path)=>link.split("#")[0]?this.app.metadataCache.getFirstLinkpathDest(link.split("#")[0],path)?.path:null);this.snapshot={notes:studyGraph.notes,studyGraph,settings:this.settings,atlas:n},')
     once('this.addCommand({id:"open-atlas",name:"Ouvrir l’Atlas",callback:()=>this.run(this.openAtlas())}),','this.addCommand({id:"open-atlas",name:"Ouvrir l’Atlas",callback:()=>this.run(this.openAtlas())}),this.addCommand({id:"atlas-connected-note",name:"Explorer les fiches liées à la note active",callback:()=>this.run(this.jwsdJumpFromNote(this.app.workspace.getActiveFile()))}),')
     # Surface the same live graph in both standard and floating Atlas, with native controls.
     once('reviewStore:jwsdReviewAdapter(t),linkForSelection:','reviewStore:jwsdReviewAdapter(t),studyHub:jwsdStudyHub(t,n),linkForSelection:')
