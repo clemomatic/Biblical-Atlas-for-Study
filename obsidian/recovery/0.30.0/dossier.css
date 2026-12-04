@@ -32,3 +32,12 @@
 :host([data-jwsd-atlas-ux]) .jwsd-terrain-status{padding:8px;border:1px solid var(--jwsd-line);border-radius:6px;margin-block:6px}
 :host-context(.theme-dark):host([data-jwsd-atlas-ux]) .leaflet-atlasTerrain-pane{filter:brightness(.85)}
 @container atlas (max-width:600px){:host([data-jwsd-atlas-ux]) .jwsd-corpus-audit{inset:4%;max-width:92%;max-height:92%}}
+
+:host([data-jwsd-atlas-ux]) .jwsd-review-section{display:grid;gap:7px;min-width:0}
+:host([data-jwsd-atlas-ux]) .jwsd-claim-review > .jwsd-dossier-note{margin-top:8px;font-size:12px}
+:host([data-jwsd-atlas-ux]) .jwsd-claim-form{display:grid;gap:7px;margin-top:8px;min-width:0}
+:host([data-jwsd-atlas-ux]) .jwsd-claim-form label{display:grid;gap:4px;font-size:11px;color:var(--jwsd-muted)}
+:host([data-jwsd-atlas-ux]) .jwsd-claim-form :is(input,textarea,select){width:100%;min-width:0;box-sizing:border-box;padding:6px;border:1px solid var(--jwsd-line);border-radius:5px;background:var(--jwsd-raised);color:var(--jwsd-text);font-size:13px;color-scheme:inherit}
+:host([data-jwsd-atlas-ux]) .jwsd-claim-form textarea{resize:vertical;min-height:64px}
+:host([data-jwsd-atlas-ux]) .jwsd-claim-form [role=alert]{color:var(--color-danger);font-size:12px}
+:host([data-jwsd-atlas-ux]) .jwsd-terrain-status{max-width:min(310px,80cqw);background:var(--jwsd-surface);overflow-wrap:anywhere;box-shadow:0 1px 5px #0002}
