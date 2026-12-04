@@ -51,23 +51,39 @@ function jwsdTimelineEdition(layout,{compact=false,book=false,biography=false,ex
     row.priority=Math.max(row.priority,item.group?0:item.id===selected?3:item.priority||0);
     row.records+=item.group?item.events.length:1;
   }
-  stats.sort((a,b)=>b.priority-a.priority||a.track-b.track);
-  const required=stats.filter(t=>t.priority>=2).length;
-  const visible=stats.slice(0,expanded?stats.length:Math.max(budget,required)).map(t=>t.track);
+  const occupied=stats.filter(t=>t.records>0);
+  occupied.sort((a,b)=>b.priority-a.priority||a.track-b.track);
+  const required=occupied.filter(t=>t.priority>=2).length;
+  const visible=occupied.slice(0,expanded?occupied.length:Math.max(budget,required)).map(t=>t.track).sort((a,b)=>a-b);
   const positions=new Map(visible.map((track,index)=>[track,index]));
   const items=[],hidden=[];
   for(const item of layout.items){
     if(positions.has(item.track))items.push({...item,track:positions.get(item.track)});
     else hidden.push(...(item.group?item.events:[item.event]));
   }
-  return {items,hidden,tracks:visible.length,canCompact:layout.tracks>Math.max(budget,required)};
+  return {items,hidden,tracks:visible.length,canCompact:occupied.length>Math.max(budget,required)};
+}
+/* Assign once for a fixed zoom/filter, then consult a slice of the same layout. */
+function jwsdTimelineWindow(layout,viewport,overscan=64){
+  const items=layout.items.filter(item=>item.right>=viewport.startX-overscan&&item.left<=viewport.endX+overscan);
+  return {...layout,items,total:items.reduce((sum,item)=>sum+(item.group?item.events.length:1),0)};
+}
+function jwsdTimelineLabelWindow(item,viewport){
+  const left=Math.max(item.start,viewport.startX),right=Math.min(item.start+item.width,viewport.endX);
+  const offset=Math.max(2,left-item.start+6),space=Math.max(0,right-item.start-offset-5);
+  return {offset,space,continued:item.start<viewport.startX-2,continues:item.end>viewport.endX+2};
 }
 function jwsdTimelineRuler(ticks,toX,viewport){
   const visible=ticks.map(tick=>({...tick,x:toX(tick.position)})).filter(t=>Number.isFinite(t.x)).sort((a,b)=>a.x-b.x);
+  const spacing=visible.length>1?visible[1].x-visible[0].x:0,unit=visible.length>1?visible[1].position-visible[0].position:0;
+  const regular=spacing>0&&unit>0&&visible.every((t,i)=>!i||Math.abs(t.x-visible[i-1].x-spacing)<.01);
+  const widest=visible.reduce((n,t)=>Math.max(n,Math.max(40,Math.min(170,String(t.label).length*6.6+10))),40);
+  const stride=regular?Math.max(1,Math.ceil((widest+8)/spacing)):1;
   let edge=-Infinity;
   return visible.map(tick=>{
     const width=Math.max(40,Math.min(170,String(tick.label).length*6.6+10)),left=tick.x-width/2;
-    const show=left>=edge+8&&left>=viewport.startX+2&&tick.x+width/2<=viewport.endX-2;
+    const phase=!regular||((Math.round(tick.position/unit)%stride)+stride)%stride===0;
+    const show=phase&&left>=edge+8&&left>=viewport.startX+2&&tick.x+width/2<=viewport.endX-2;
     if(show)edge=tick.x+width/2;
     return {...tick,show};
   });
@@ -89,10 +105,12 @@ function jwsdNewTimelineVisible(records,viewport){
   return records.filter(r=>r.endX>=viewport.startX-210&&r.startX<=viewport.endX+210);
 }
 function jwsdNewTimelineLane({lane,viewport,selected,compact,collapsed,onToggle,onSelect,onHover,onGroup,personName,related,probe,toX}){
-  const biography=!!lane.biographyLaneId,book=!!lane.book,records=jwsdNewTimelineVisible(lane.events,viewport),layout=jwsdNewTimelineLayout(records,{compact,book,biography,selected});
+  const biography=!!lane.biographyLaneId,book=!!lane.book;
+  const full=$.useMemo(()=>jwsdNewTimelineLayout(lane.events,{compact,book,biography,selected}),[lane.events,compact,book,biography,selected]);
+  const layout=jwsdTimelineWindow(full,viewport);
   const [expanded,setExpanded]=$.useState(false);
   const edition=jwsdTimelineEdition(layout,{compact,book,biography,expanded,selected});
-  const height=biography?54:31;
+  const height=biography?54:33;
   if(!layout.total)return null;
   return I.jsxs("section",{className:"jwsd-new-tl-lane","data-timeline-kind":book?"books":biography?"biography":lane.semanticKind||"period","data-timeline-lane":lane.semanticLaneId||lane.biographyLaneId||"books",children:[
     I.jsxs("button",{type:"button",className:"jwsd-new-tl-heading","aria-expanded":!collapsed,onClick:onToggle,children:[jwsdTimelineIcon(book?"book":jwsdTimelineKind(lane.semanticLaneId,lane.biographyLaneId)),I.jsx("span",{children:lane.categoryName}),I.jsx("small",{title:"Éléments dans cette portion de la frise",children:layout.total}),I.jsx("span",{className:"jwsd-new-tl-chevron","aria-hidden":"true",children:collapsed?"›":"⌄"})]}),
@@ -103,21 +121,21 @@ function jwsdNewTimelineLane({lane,viewport,selected,compact,collapsed,onToggle,
       const date=jwsdNewTimelineDate(event),label=biography?personName(event):item.label;
       const color=typeof event.defaultColor==="string"?(event.defaultColor.startsWith("#")||event.defaultColor.startsWith("rgb")?event.defaultColor:"rgb("+event.defaultColor+")"):null;
       const tint=color&&CSS.supports("color",color)?{"--tl-lane-ink":"color-mix(in srgb,"+color+" 65%,var(--jwsd-text))","--tl-lane-fill":"color-mix(in srgb,"+color+" 12%,var(--jwsd-surface))"}:{};
-      const visibleStart=Math.max(item.start,viewport.startX),visibleEnd=Math.min(item.start+item.width,viewport.endX),labelOffset=Math.max(2,visibleStart-item.start+4),labelSpace=Math.max(0,visibleEnd-item.start-labelOffset-4);
+      const labelWindow=jwsdTimelineLabelWindow(item,viewport),labelOffset=labelWindow.offset,labelSpace=labelWindow.space;
       const showDate=!compact&&!item.point&&!biography&&!item.shortPeriod&&labelSpace>=Math.min(228,item.labelWidth)+Math.min(200,date.length*6+18);
       const calc=event.historicalPersonId?related?.get(event.historicalPersonId):undefined;
       const age=probe&&event.historicalPersonId&&probe.position>=event.startPos&&probe.position<=event.endPos?{offset:toX(probe.position)-item.start,label:probe.ages.get(event.historicalPersonId)?.label??"Âge inconnu",explanation:probe.ages.get(event.historicalPersonId)?.explanation??""}:undefined;
-      const props={type:"button",className:"jwsd-new-tl-item"+(item.point?" is-point":biography?" is-person":" is-period"),style:{...tint,left:item.start,top,width:item.point?item.labelVisible?item.labelWidth+(event.icon?36:18):16:biography?Math.max(item.width,item.labelWidth+6):item.shortPeriod&&item.labelVisible?item.width+item.labelWidth+6:item.width},onMouseDown:e=>e.stopPropagation(),onClick:e=>{e.stopPropagation();onSelect(event)},"aria-label":label+" · "+date,"aria-pressed":active,"data-event-id":event.id,"data-certainty":certainty,"data-fuzzy-start":event.fuzzyStart?"yes":"no","data-fuzzy-end":event.fuzzyEnd?"yes":"no",title:label+" · "+date};
-      if(biography&&!item.point)return I.jsx("button",{...props,children:I.jsx(jD,{event,width:item.width,isActive:active,label,labelOffset:Math.min(Math.max(2,labelOffset),Math.max(2,item.width-40)),labelWidth:Math.min(item.labelWidth,Math.max(40,item.width-labelOffset)),markerOffset:calc&&related.marker!==null?related.marker-item.start:undefined,calculation:calc,probe:age})},item.id);
+      const props={type:"button",className:"jwsd-new-tl-item"+(item.point?" is-point":biography?" is-person":" is-period"),"data-continuation":!item.point&&labelWindow.continued?"yes":"no","data-level":event.timelineLevel==="overview"?"major":"normal",style:{...tint,left:item.start,top,width:item.point?item.labelVisible?item.labelWidth+(event.icon?36:18):16:biography?Math.max(item.width,item.labelWidth+6):item.shortPeriod&&item.labelVisible?item.width+item.labelWidth+6:item.width},onMouseDown:e=>e.stopPropagation(),onClick:e=>{e.stopPropagation();onSelect(event)},"aria-label":label+" · "+date,"aria-pressed":active,"data-event-id":event.id,"data-certainty":certainty,"data-fuzzy-start":event.fuzzyStart?"yes":"no","data-fuzzy-end":event.fuzzyEnd?"yes":"no",title:label+" · "+date};
+      if(biography&&!item.point)return I.jsx("button",{...props,children:I.jsx(jD,{event,width:item.width,isActive:active,label,labelOffset:Math.min(Math.max(2,labelOffset),Math.max(2,item.width-40)),labelWidth:Math.min(item.labelWidth,Math.max(40,labelSpace)),markerOffset:calc&&related.marker!==null?related.marker-item.start:undefined,calculation:calc,probe:age})},item.id);
       if(item.point)return I.jsxs("button",{...props,children:[I.jsx("span",{className:"jwsd-new-tl-dot"+(uncertain?" is-uncertain":""),"aria-hidden":"true"}),item.labelVisible&&event.icon&&I.jsx("img",{className:"jwsd-new-tl-custom-icon",src:"data:image/png;base64,"+event.icon,alt:""}),item.labelVisible&&I.jsx("span",{className:"jwsd-new-tl-point-name",children:label})]},item.id);
-      return I.jsxs("button",{...props,children:[I.jsx("span",{className:"jwsd-new-tl-interval"+(uncertain?" is-uncertain":""),style:item.shortPeriod?{width:item.width,right:"auto"}:undefined,"aria-hidden":"true"}),item.labelVisible&&(item.shortPeriod||labelSpace>=26)&&I.jsxs("span",{className:"jwsd-new-tl-period-name",style:item.shortPeriod?{left:item.width+6,maxWidth:item.labelWidth}:{left:labelOffset,maxWidth:labelSpace},children:[I.jsx("span",{className:"jwsd-new-tl-label-text",children:label}),showDate&&I.jsx("small",{className:"jwsd-new-tl-period-date",children:date})]})]},item.id);
+      return I.jsxs("button",{...props,children:[I.jsx("span",{className:"jwsd-new-tl-interval"+(uncertain?" is-uncertain":""),style:item.shortPeriod?{width:item.width,right:"auto"}:undefined,"aria-hidden":"true"}),item.labelVisible&&(item.shortPeriod||labelSpace>=26)&&I.jsxs("span",{className:"jwsd-new-tl-period-name",style:item.shortPeriod?{left:item.width+6,maxWidth:item.labelWidth}:{left:labelOffset,maxWidth:labelSpace},children:[labelWindow.continued&&!item.shortPeriod&&I.jsx("span",{className:"jwsd-new-tl-continuation","aria-hidden":"true",children:"‹"}),I.jsx("span",{className:"jwsd-new-tl-label-text",children:label}),showDate&&I.jsx("small",{className:"jwsd-new-tl-period-date",children:date})]})]},item.id);
     })}),
     !collapsed&&edition.canCompact&&I.jsxs("div",{className:"jwsd-new-tl-more",children:[I.jsx("button",{type:"button",className:"jwsd-new-tl-more-button","aria-expanded":expanded,onMouseDown:e=>e.stopPropagation(),onClick:()=>setExpanded(!expanded),children:expanded?"Réduire les pistes":"Afficher "+edition.hidden.length+" autres éléments"}),!expanded&&edition.hidden.length>0&&I.jsx("button",{type:"button",className:"jwsd-new-tl-more-list",onMouseDown:e=>e.stopPropagation(),onClick:()=>onGroup(edition.hidden),children:"Consulter la liste"})]})
   ]});
 }
 function jwsdNewTimelineCanvas({eras,books,lanes,ticks,viewport,toX,selected,compact,closed,onToggle,onSelect,onHover,onGroup,personName,related,probe,discovery,onDiscover}){
   const [bookChoice,setBookChoice]=$.useState(null);
-  const visibleBooks=jwsdNewTimelineVisible(books,viewport);
+  const visibleBooks=books;
   const selectedBook=books.some(record=>record.primaryEvent.id===selected);
   $.useEffect(()=>{if(selectedBook)setBookChoice(true)},[selected,selectedBook]);
   const bookClosed=bookChoice===false&&!selectedBook;
@@ -170,4 +188,14 @@ def patch_timeline_rebuild(bundle: bytes) -> bytes:
     old='[_e,y,vt,Pt,ct]),[jwsdGroup,jwsdSetGroup]'
     assert s.count(old)==1
     s=s.replace(old,'[_e,y,vt,Pt,ct,o]),[jwsdGroup,jwsdSetGroup]',1)
+    # The native viewport-only filter still drives visible counts/discovery. The
+    # track assignment instead receives all filtered records at this zoom.
+    old='yi=$.useMemo(()=>{const T=new Set(ba.filter(se=>se.historicalPersonId&&se.historicalPersonSpanKind==="lifespan").map(se=>se.historicalPersonId));return ba.filter(se=>!(se.historicalPersonSpanKind==="activity"&&se.historicalPersonId&&T.has(se.historicalPersonId)))},[ba])'
+    new='jwsdLayoutEvents=$.useMemo(()=>y.trim()?Ue:Ue.filter(T=>{if(ct.has(T.category)||T.id===o)return!0;const se=T.timelinePresentation;if(se&&(Pt<se.zoomMin||Pt>se.zoomMax))return!1;const Me=T.timelineLevel||"study";return vt==="overview"?Me==="overview":vt==="study"?Me!=="detail":!0}),[Ue,y,vt,Pt,ct,o]),yi=$.useMemo(()=>{const T=new Set(jwsdLayoutEvents.filter(se=>se.historicalPersonId&&se.historicalPersonSpanKind==="lifespan").map(se=>se.historicalPersonId));return jwsdLayoutEvents.filter(se=>se.id===o||!(se.historicalPersonSpanKind==="activity"&&se.historicalPersonId&&T.has(se.historicalPersonId)))},[jwsdLayoutEvents,o])'
+    assert s.count(old)==1
+    s=s.replace(old,new,1)
+    # Native scroll listener used to queue a separate callback for every event.
+    old='let se;const Me=()=>{se=requestAnimationFrame(et)};'
+    assert s.count(old)==1
+    s=s.replace(old,'let se;const Me=()=>{if(se!==void 0)cancelAnimationFrame(se);se=requestAnimationFrame(()=>{se=void 0;et()})};',1)
     return (s+'\n'+TIMELINE_REBUILD+'\n').encode()
