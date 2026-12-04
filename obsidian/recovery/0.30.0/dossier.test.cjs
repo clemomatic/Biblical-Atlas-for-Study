@@ -33,7 +33,7 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
     const mount=document.createElement('div');shadow.append(mount);const root=ReactDOM.createRoot(mount);
     const david={id:"atlas-0189",text:"David",startYear:-1107,endYear:-1037,startPos:-1107,endPos:-1037,certainty:"certain"};
     const other={id:"other",text:"Contemporain fictif",startPos:-1100,endPos:-1080};
-    window.draw=mode=>ReactDOM.flushSync(()=>root.render(mode==="audit"?React.createElement(jwsdAuditDialog,{onClose:()=>window.closed=true}):React.createElement(jwsdDossier,{entity:david,title:"David",event:david,events:[david,other],places:[],onFit:e=>window.fitted=e.id,onEvent:e=>window.chosen=e.id,onInsert:m=>window.inserted=m,onReferences:()=>window.refs=true,onRelations:()=>window.relations=true})));
+    window.draw=mode=>ReactDOM.flushSync(()=>root.render(mode==="audit"?React.createElement(jwsdAuditDialog,{onClose:()=>window.auditClosed=true}):React.createElement(jwsdDossier,{entity:david,title:"David",event:david,events:[david,other],places:[],onFit:e=>window.fitted=e.id,onEvent:e=>window.chosen=e.id,onInsert:m=>window.inserted=m,onReferences:()=>window.refs=true,onRelations:()=>window.relations=true})));
     draw("dossier");
   },css);
   assert.equal(await page.locator('.jwsd-dating-bars i[data-active=yes]').count(),4);
@@ -44,7 +44,7 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
   await page.evaluate(()=>draw("audit"));
   await page.getByRole('searchbox',{name:'Filtrer le registre'}).fill('atlas-0189');
   assert.equal(await page.locator('.jwsd-audit-results details').count(),1);
-  await page.getByRole('button',{name:'Fermer',exact:true}).click();assert.equal(await page.evaluate(()=>window.closed),true);
+  await page.getByRole('button',{name:'Fermer',exact:true}).click();assert.equal(await page.evaluate(()=>window.auditClosed),true);
   assert.deepEqual(errors,[]);
   console.log('Documentary Atlas: '+JSON.stringify(audit.levels)+' confidence levels, '+audit.count+' source records, '+audit.flagged+' structural flags, '+audit.verified+' independently verified by audit; framing, dossier, evidence insertion, overlap caveat, registry filters passed.');
  }finally{await browser.close()}
