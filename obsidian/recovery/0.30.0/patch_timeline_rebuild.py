@@ -120,7 +120,7 @@ function jwsdNewTimelineLane({lane,viewport,selected,compact,collapsed,onToggle,
       const event=item.event,active=event.id===selected,certainty=event.certainty||"unspecified",uncertain=certainty==="possible"||certainty==="unknown"||certainty==="probable";
       const date=jwsdNewTimelineDate(event),label=biography?personName(event):item.label;
       const color=typeof event.defaultColor==="string"?(event.defaultColor.startsWith("#")||event.defaultColor.startsWith("rgb")?event.defaultColor:"rgb("+event.defaultColor+")"):null;
-      const tint=color&&CSS.supports("color",color)?{"--tl-lane-ink":"color-mix(in srgb,"+color+" 65%,var(--jwsd-text))","--tl-lane-fill":"color-mix(in srgb,"+color+" 12%,var(--jwsd-surface))"}:{};
+      const tint=color&&CSS.supports("color",color)?{"--tl-lane-ink":"color-mix(in srgb,"+color+" var(--tl-custom-weight,65%),var(--jwsd-text))","--tl-lane-fill":"color-mix(in srgb,"+color+" 12%,var(--jwsd-surface))"}:{};
       const labelWindow=jwsdTimelineLabelWindow(item,viewport),labelOffset=labelWindow.offset,labelSpace=labelWindow.space;
       const showDate=!compact&&!item.point&&!biography&&!item.shortPeriod&&labelSpace>=Math.min(228,item.labelWidth)+Math.min(200,date.length*6+18);
       const calc=event.historicalPersonId?related?.get(event.historicalPersonId):undefined;
