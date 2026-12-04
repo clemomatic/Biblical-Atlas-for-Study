@@ -49,3 +49,9 @@
 :host([data-jwsd-atlas-ux]) .jwsd-new-tl-count {display:inline-grid;place-items:center;position:relative;min-width:34px;height:25px;padding:0 5px;border:1px solid var(--jwsd-line);border-radius:7px;background:var(--jwsd-raised);color:var(--jwsd-muted);font-size:11px;font-weight:650;box-shadow:none;cursor:pointer;}
 :host([data-jwsd-atlas-ux]) .jwsd-new-tl-count:hover {color:var(--jwsd-accent-strong);border-color:var(--jwsd-accent);}
 :host([data-jwsd-atlas-ux]) .jwsd-new-tl-canvas button:focus-visible {outline:2px solid var(--jwsd-accent);outline-offset:2px;}
+
+/* Prioritize the axis and explicit age handle, not transient hover cards. */
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-axis {z-index:35;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-lane {isolation:isolate;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-custom-icon {width:14px;height:14px;object-fit:contain;flex:0 0 14px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item.is-person [data-testid="biographical-label"] {background:var(--jwsd-surface);color:var(--jwsd-text);box-shadow:none;border:0;}
