@@ -4,7 +4,7 @@ CONNECTED_HELPER=r"""const jwsdStudySections=[
  ["questions","Questions"],["recherches","Recherches"],["references","Références notées"],["conclusions","Conclusions"],["applications","Applications"]
 ];
 function jwsdStudyFold(text){return String(text||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim()}
-function jwsdStudyRead(text){
+function jwsdStudyRead(text,legacySnapshot=false){
   const sections=Object.fromEntries(jwsdStudySections.map(([k])=>[k,[]]));let current=null,fence=null,front=false;
   const lines=String(text||"").slice(0,200000).split(/\r?\n/);
   for(let i=0;i<lines.length;i++){
@@ -17,7 +17,7 @@ function jwsdStudyRead(text){
     const heading=line.match(/^#{1,6}\s+(.+?)\s*#*\s*$/);
     if(heading){
       const h=jwsdStudyFold(heading[1]);
-      current=/corpus/.test(h)?null:/question/.test(h)?"questions":/observation|recherche|contexte/.test(h)?"recherches":/reference|source|verset/.test(h)?"references":/conclusion|retiens|meditation/.test(h)?"conclusions":/application/.test(h)?"applications":null;
+      current=/corpus/.test(h)||legacySnapshot&&/^(references bibliques|sources)$/.test(h)?null:/question/.test(h)?"questions":/observation|recherche|contexte/.test(h)?"recherches":/reference|source|verset/.test(h)?"references":/conclusion|retiens|meditation/.test(h)?"conclusions":/application/.test(h)?"applications":null;
       continue;
     }
     if(!current||!trim||/^<!--|^>\s*\[!|^>\s*Cette fiche/.test(trim)||/^(?:[-*]\s*)?(?:a completer[.!]?|qu.est-ce que je souhaite comprendre\s*\?|que m.apprend cette recherche sur jehovah\s*\?\s*comment agir\s*\?|consulter .+ dans la fiche atlas[.!]?)$/i.test(jwsdStudyFold(trim)))continue;
@@ -30,7 +30,7 @@ function jwsdStudyKey(key){
   const {type,id}=Xd(normalized);return type==="person"?"person:"+vi(id):normalized;
 }
 function jwsdStudyInfo(note,front,body,cache){
-  const sections=jwsdStudyRead(body);
+  const sections=jwsdStudyRead(body,front?.atlas_origin==="corpus-snapshot"&&!front?.atlas_primary);
   const links=[...new Set((cache?.links||[]).map(l=>l.link).filter(l=>typeof l==="string"))].slice(0,100);
   const primary=jwsdStudyKey(front?.atlas_primary);
   return {...note,keys:[...new Set(note.keys.map(jwsdStudyKey).filter(Boolean))],primary:primary&&note.keys.map(jwsdStudyKey).includes(primary)?primary:null,origin:front?.atlas_origin||"",sections,wikiLinks:links,studyTruncated:String(body||"").length>200000};
@@ -158,7 +158,7 @@ def patch_connected(bundle:bytes)->bytes:
     s=s[:start]+'async writeEntityNote(e){return this.createUnique(es(this.folder())+"/Fiches",e.title,"md",jwsdStudyTemplate(e,this.app.vault.getName(),this.version))}'+s[end:]
     once('## Sources et versets\n\n\n## Ma méditation\n\nQue m’apprend cette recherche sur Jéhovah ? Comment agir ?','## Mes références vérifiées\n\n\n## Mes conclusions\n\n\n## Mes applications\n')
     # Index body only for explicitly connected notes. Resolve wiki links on publish, never by title similarity.
-    once('const o=this.app.metadataCache.getFileCache(e)?.frontmatter,l=U4(i,e.basename,o);if(l&&o?.atlas_entity)try','const cache=this.app.metadataCache.getFileCache(e),o=cache?.frontmatter;let l=U4(i,e.basename,o);if(l)try{l=jwsdStudyInfo(l,o,await this.app.vault.cachedRead(e),cache)}catch{l.warnings.push("Aperçu de note indisponible.")}if(l&&o?.atlas_entity&&o.atlas_data!==void 0)try')
+    once('const o=this.app.metadataCache.getFileCache(e)?.frontmatter,l=U4(i,e.basename,o);if(l&&o?.atlas_entity)try','const cache=this.app.metadataCache.getFileCache(e),o=cache?.frontmatter;let l=U4(i,e.basename,o);if(l)try{l=jwsdStudyInfo(l,o,e.stat?.size>2000000?"":await this.app.vault.cachedRead(e),cache);if(e.stat?.size>2000000)l.studyTruncated=true}catch{l.warnings.push("Aperçu de note indisponible.")}if(l&&o?.atlas_entity&&o.atlas_data!==void 0)try')
     once('async indexAll(){await Promise.all(this.app.vault.getMarkdownFiles().map(e=>this.indexFile(e,!1))),this.publish()}','async indexAll(){const files=this.app.vault.getMarkdownFiles();let index=0;await Promise.all(Array.from({length:Math.min(6,files.length)},async()=>{while(index<files.length)await this.indexFile(files[index++],!1)}));this.publish()}')
     once('this.snapshot={notes:i.map(o=>n.diagnostics.has(o.path)?{...o,warnings:[...o.warnings,...n.diagnostics.get(o.path)]}:o),settings:this.settings,atlas:n},','const notes=i.map(o=>n.diagnostics.has(o.path)?{...o,warnings:[...o.warnings,...n.diagnostics.get(o.path)]}:o),studyGraph=jwsdStudyGraph(notes,n.catalog,(link,path)=>link.split("#")[0]?this.app.metadataCache.getFirstLinkpathDest(link.split("#")[0],path)?.path:null);this.snapshot={notes:studyGraph.notes,studyGraph,settings:this.settings,atlas:n},')
     once('this.addCommand({id:"open-atlas",name:"Ouvrir l’Atlas",callback:()=>this.run(this.openAtlas())}),','this.addCommand({id:"open-atlas",name:"Ouvrir l’Atlas",callback:()=>this.run(this.openAtlas())}),this.addCommand({id:"atlas-connected-note",name:"Explorer les fiches liées à la note active",callback:()=>this.run(this.jwsdJumpFromNote(this.app.workspace.getActiveFile()))}),')
@@ -172,17 +172,10 @@ def patch_connected(bundle:bytes)->bytes:
     once('searchQuery:y,ageProbe:B,reviewStore:jwsdReviews})','searchQuery:y,ageProbe:B,reviewStore:jwsdReviews,studyHub:jwsdHub})')
     once('searchQuery:"",ageProbe:t?.ageProbe,reviewStore:t?.reviewStore})','searchQuery:"",ageProbe:t?.ageProbe,reviewStore:t?.reviewStore,studyHub:t?.studyHub})')
     once('I.jsx(jwsdNewTimelineCanvas,{onFit:','I.jsx(jwsdNewTimelineCanvas,{studyHub:jwsdHub,onFit:')
-    once('probe,discovery,onDiscover,onFit,onBack,onAudit})','probe,discovery,onDiscover,onFit,onBack,onAudit,studyHub})')
-    once('onToggle,onSelect,onHover,onGroup,personName,related,probe,toX,onFit})','onToggle,onSelect,onHover,onGroup,personName,related,probe,toX,onFit,studyHub})')
-    once('onSelect,onHover,onGroup,personName,related,probe,toX,onFit},lane.semanticLaneId','onSelect,onHover,onGroup,personName,related,probe,toX,onFit,studyHub},lane.semanticLaneId')
-    once('"data-event-id":event.id,"data-certainty":certainty','"data-event-id":event.id,"data-study-linked":jwsdStudyBadgeCount(studyHub,jwsdStudyIdentity(event))||void 0,"data-certainty":certainty')
-    once('title:label+" · "+date+(onFit?', 'title:label+" · "+date+(jwsdStudyBadgeCount(studyHub,jwsdStudyIdentity(event))?" · Note(s) d’étude reliée(s)":"")+(onFit?')
     once('mapTiles:Q,onViewport:w})=>','mapTiles:Q,onViewport:w,studyHub:jwsdHub})=>')
     once('mapTiles:t?.mapTiles,onViewport:t?.onMapViewport})','mapTiles:t?.mapTiles,onViewport:t?.onMapViewport,studyHub:t?.studyHub})')
-    once('jwsdMapMarkerElement(ge,da,Re,jwsdMapContextPlace(ge,a,i,n),ta)','jwsdMapMarkerElement(ge,da,Re,jwsdMapContextPlace(ge,a,i,n),ta,jwsdStudyBadgeCount(jwsdHub,"place:"+ge.id))')
+    once('jwsdMapMarkerElement(ge,da,Re,jwsdMapContextPlace(ge,a,i,n),ta)','jwsdMapMarkerElement(ge,da,Re,jwsdMapContextPlace(ge,a,i,n),ta,(jwsdHub?.graph?.byKey?.get("place:"+ge.id)?.length||0))')
     once('},[t,a,i,n,o,p,be,d,y,l])','},[t,a,i,n,o,p,be,d,y,l,jwsdHub?.graph])')
-    once('function jwsdMapMarkerElement(place,style,showLabel,highlight,level){','function jwsdMapMarkerElement(place,style,showLabel,highlight,level,studyCount=0){')
-    once('root.dataset.kind=kind;root.dataset.precision=precision.key;root.dataset.level=level;','root.dataset.kind=kind;root.dataset.precision=precision.key;root.dataset.level=level;if(studyCount){root.dataset.studyLinked=String(studyCount);root.title=studyCount+" note(s) d’étude reliée(s)"}')
     # Preserve source text and URL through the existing explicit insertion modal.
     once('He(buttons,"Ajouter à ma note","file-plus",()=>view.insertMarkdownLink(row.label+(row.source?" — "+row.source:""),row.url));','He(buttons,"Ajouter à ma note","file-plus",()=>view.insertMarkdownLink(row.label+(row.source?" — "+row.source:""),row.url));if(row.excerpt)He(buttons,"Ajouter l’aperçu sourcé","text-quote",()=>{const link=jwsdDiscoveryLink(row.label+(row.source?" — "+row.source:""),row.url);if(link)view.insertMarkdownText("Aperçu du résultat WOL (à vérifier dans la source) :\\n> "+row.excerpt.replace(/\\n/g," ")+"\\n\\n"+link)});')
     return (s+'\n'+CONNECTED_HELPER+'\n').encode()
