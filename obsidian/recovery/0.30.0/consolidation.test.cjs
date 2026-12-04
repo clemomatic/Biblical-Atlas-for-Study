@@ -24,7 +24,7 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
    const pairs=[["samuel-onction-saul","event-wcg-onction-saul-1117"],["alliance-davidique","bm-alliance-david-1070"]];
    const groups=pairs.map(([a,b])=>{
      const x=events.find(e=>e.id===a),y=events.find(e=>e.id===b);
-     return {ids:[a,b],exists:!!x&&!!y,visible:displayed.filter(e=>[a,b].includes(e.id)).map(e=>e.id),alternates:jwsdDisplayAlternates(x,events).map(e=>e.id),distinct:jwsdDisplayEvents([x,{...y,startPos:y.startPos+1}],null).length,personal:jwsdDisplayEvents([x,{...y,personalization:{path:"Test"}}],null).length};
+     return {ids:[a,b],exists:!!x&&!!y,visible:displayed.filter(e=>[a,b].includes(e.id)).map(e=>e.id),alternates:jwsdDisplayAlternates(x,events).map(e=>e.id),distinct:jwsdDisplayEvents([x,{...y,startPos:y.startPos+1,startYear:y.startYear+1}],null).length,personal:jwsdDisplayEvents([x,{...y,personalization:{path:"Test"}}],null).length};
    });
    const base={path:"Research.md",title:"Research",kind:"research",keys:["person:"+david.id],warnings:[],references:[]};
    const host={};let builds=0;
@@ -44,6 +44,7 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
    const edgeStart=performance.now(),relations=graph.edges.get(keys[0]),edgeTime=performance.now()-edgeStart;
    return {david:{id:david.id,record:d?.id,start:d?.startLabel,end:d?.endLabel},matches,people:people.length,groups,alternate:alternative.some(e=>e.id==="event-wcg-onction-saul-1117")&&!alternative.some(e=>e.id==="samuel-onction-saul"),projection,times,edgeTime,edgeCount:relations.size,paths:relations.get(keys[1])?.size};
  });
+ console.log('Full Atlas preliminary audit: '+JSON.stringify(stats));
  assert.equal(stats.david.record,'atlas-0189');
  assert.equal(stats.matches,78);assert.equal(stats.people,167);
  for(const group of stats.groups){assert.ok(group.exists);assert.equal(group.visible.length,1);assert.equal(group.alternates.length,1);assert.equal(group.distinct,2);assert.equal(group.personal,2)}
