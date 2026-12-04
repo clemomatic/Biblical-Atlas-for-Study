@@ -56,8 +56,14 @@ function jwsdRecordFor(entity,person){
   }
   return null;
 }
+// Explicit audit candidates, not a deletion or a merge of documentary claims.
+const jwsdPotentialDuplicates=new Map([
+ ["samuel-onction-saul","event-wcg-onction-saul-1117"],["event-wcg-onction-saul-1117","samuel-onction-saul"],
+ ["alliance-davidique","bm-alliance-david-1070"],["bm-alliance-david-1070","alliance-davidique"]
+]);
 function jwsdAuditRecord(record,ids){
   const issues=[];
+  if(jwsdPotentialDuplicates.has(record.id))issues.push("Doublon potentiel avec "+jwsdPotentialDuplicates.get(record.id)+" — rapprocher les sources avant fusion.");
   if((ids.get(record.id)||[]).length!==1)issues.push("Identifiant absent ou dupliqué");
   if(record.startYear===0||record.endYear===0)issues.push("Année zéro à examiner");
   if(Number.isFinite(record.startYear)&&Number.isFinite(record.endYear)&&record.endYear<record.startYear)issues.push("Bornes inversées");
@@ -205,7 +211,7 @@ function jwsdDossier({entity,person,title,event,events,people,places,relations,o
   const linked=(entity?.associatedLocationIds||person?.associatedLocationIds||[]).map(id=>(places||[]).find(p=>p.id===id)).filter(Boolean);
   return I.jsxs("section",{className:"jwsd-study-dossier",children:[
     I.jsx("h3",{children:"Repères d’étude"}),
-    record?I.jsxs(I.Fragment,{children:[
+    jwsdPotentialDuplicates.has(event?.id||entity?.id)&&I.jsx("p",{className:"jwsd-dossier-muted",children:"Doublon potentiel : "+jwsdPotentialDuplicates.get(event?.id||entity?.id)+". Les deux fiches sont conservées tant que leurs sources n’ont pas été rapprochées."}),record?I.jsxs(I.Fragment,{children:[
       I.jsx(jwsdCertaintyMeter,{profile}),
       I.jsx("p",{className:"jwsd-dossier-muted",children:"Confiance dans le positionnement chronologique selon le corpus, non dans le récit biblique. Indice ordinal, non une probabilité ni une validation de source."}),entity?.personalization&&I.jsx("p",{className:"jwsd-dossier-muted",children:"Fiche personnalisée : ces repères et justifications se rapportent au corpus original, pas nécessairement aux données modifiées dans le coffre."}),
       I.jsxs("dl",{children:[
