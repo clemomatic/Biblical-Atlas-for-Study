@@ -77,19 +77,26 @@ function jwsdStudyGraph(notes,catalog,resolve){
       if(!catalog.has(key))continue;
       const group=byKey.get(key)||[];group.push(data);byKey.set(key,group);
     }
-    // A shared note is a study connection, never a new historical assertion.
-    for(const key of keys.slice(0,40)){
-      if(!catalog.has(key))continue;
-      const related=edges.get(key)||new Map();
-      for(const other of keys.slice(0,40)){
+  }
+  for(const [key,group] of byKey)group.sort((a,b)=>Number(b.primary===key)-Number(a.primary===key)||a.path.localeCompare(b.path,"fr"));
+  // Compute co-occurrence only for the entity currently consulted. A dense note
+  // no longer allocates all ordered pairs at every metadata update.
+  const lazyEdges={get(key){
+    if(edges.has(key))return edges.get(key);
+    const related=new Map();
+    for(const note of byKey.get(key)||[]){
+      const keys=note.studyKeys.slice(0,40);
+      if(!keys.includes(key))continue;
+      for(const other of keys){
         if(other===key||!catalog.has(other))continue;
         const paths=related.get(other)||new Set();paths.add(note.path);related.set(other,paths);
       }
-      edges.set(key,related);
     }
-  }
-  for(const [key,group] of byKey)group.sort((a,b)=>Number(b.primary===key)-Number(a.primary===key)||a.path.localeCompare(b.path,"fr"));
-  return {notes:enriched,byKey,edges};
+    edges.set(key,related);
+    while(edges.size>24)edges.delete(edges.keys().next().value);
+    return related;
+  }};
+  return {notes:enriched,byKey,edges:lazyEdges};
 }
 function jwsdStudyTemplate(selection,vault,version){
   const e=selection.entity,kind=selection.type,refs=e.biblicalReferences||[],sources=[...(e.sources||[]).map(r=>w1(r.label,r.url)),...(e.encyclopediaReferences||[]).map(r=>w1(r.articleTitle,r.url))];
