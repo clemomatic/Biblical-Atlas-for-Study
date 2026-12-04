@@ -154,3 +154,13 @@
 .biblelab-side .jwsd-inline-search-return{margin:0 0 8px}
 .biblelab-side .jwsd-inline-search button:focus-visible{outline:2px solid var(--interactive-accent);outline-offset:-2px}
 @media(pointer:coarse){.biblelab-side .jwsd-inline-search-actions .biblelab-btn{min-height:40px}}
+
+/* Search roadmap: compact, native, keyboard-accessible and source-first. */
+.biblelab-side .jwsd-research-tools,.biblelab-side .jwsd-local-research{display:grid;gap:7px;min-width:0}
+.biblelab-side .jwsd-local-research{padding:10px;border:1px solid var(--background-modifier-border);border-radius:8px;background:var(--background-secondary)}
+.biblelab-side .jwsd-local-research h4{margin:0;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.biblelab-side .jwsd-research-history{padding:7px 0;color:var(--text-muted)}
+.biblelab-side .jwsd-research-history summary{cursor:pointer;font-size:12px}
+.biblelab-side .jwsd-research-history[open] .biblelab-btn{display:flex;width:100%;margin-top:5px;text-align:left;white-space:normal;height:auto;min-height:32px}
+.biblelab-side .jwsd-inline-search-actions select{max-width:100%;min-height:32px;font-size:12px}
+.biblelab-side .jwsd-local-research .biblelab-btn{max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
