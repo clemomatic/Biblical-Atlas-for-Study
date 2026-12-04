@@ -55,3 +55,30 @@
 :host([data-jwsd-atlas-ux]) .jwsd-new-tl-lane {isolation:isolate;}
 :host([data-jwsd-atlas-ux]) .jwsd-new-tl-custom-icon {width:14px;height:14px;object-fit:contain;flex:0 0 14px;}
 :host([data-jwsd-atlas-ux]) .jwsd-new-tl-item.is-person [data-testid="biographical-label"] {background:var(--jwsd-surface);color:var(--jwsd-text);box-shadow:none;border:0;}
+
+/* Alpha 32: editorial hierarchy. Neutral guides and short, expandable sections. */
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-axis {height:35px;box-shadow:0 1px 0 var(--jwsd-line);z-index:41;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-tick {font-size:11px;font-weight:650;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-tick i {position:absolute;bottom:0;height:5px;opacity:.28;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-tick[data-major="yes"] i {height:10px;opacity:.62;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-era {background:var(--jwsd-raised);}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-era-item {border-bottom:0;border-inline-start:1px solid var(--jwsd-line);}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-era-item span {font-weight:650;font-size:12px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-body {position:relative;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-lane {padding:6px 0 8px;isolation:auto;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-heading {min-height:28px;gap:6px;letter-spacing:-.012em;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-heading small {font-variant-numeric:tabular-nums;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-track {background-image:linear-gradient(to right,color-mix(in srgb,var(--jwsd-muted) 13%,transparent) 1px,transparent 1px);background-size:var(--tl-grid-step,10000000px) 100%;background-position:var(--tl-grid-offset,0px) 0;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-selected-guide {position:absolute;top:0;bottom:0;width:1px;z-index:1;pointer-events:none;background:var(--jwsd-accent);opacity:.28;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item,:host([data-jwsd-atlas-ux]) .jwsd-new-tl-group {height:27px;z-index:2;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-item.is-person {height:48px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-interval {top:5px;bottom:5px;border-radius:3px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-period-name {display:flex;align-items:center;gap:8px;top:5px;line-height:17px;font-size:12px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-label-text {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-period-date {font-size:10px;font-weight:500;white-space:nowrap;color:var(--jwsd-muted);flex-shrink:0;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-lane[data-timeline-kind="books"] .jwsd-new-tl-interval {top:7px;bottom:3px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-lane[data-timeline-kind="books"] .jwsd-new-tl-period-name {top:3px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-more {position:sticky;left:8px;display:inline-flex;align-items:center;gap:10px;margin:2px 0 0 8px;max-width:min(330px,90cqw);flex-wrap:wrap;z-index:3;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-more button {min-height:26px;white-space:normal;font-size:11px;font-weight:550;box-shadow:none;background:var(--jwsd-surface);color:var(--jwsd-muted);border:0;border-radius:4px;padding:3px 6px;}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-more .jwsd-new-tl-more-button {border:1px solid var(--jwsd-line);}
+:host([data-jwsd-atlas-ux]) .jwsd-new-tl-more button:hover {color:var(--jwsd-accent-strong);background:var(--jwsd-active);}
