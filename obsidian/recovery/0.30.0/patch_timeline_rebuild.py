@@ -68,7 +68,7 @@ function jwsdNewTimelineLane({lane,viewport,selected,compact,collapsed,onToggle,
       const calc=event.historicalPersonId?related?.get(event.historicalPersonId):undefined;
       const age=probe&&event.historicalPersonId&&probe.position>=event.startPos&&probe.position<=event.endPos?{offset:toX(probe.position)-item.start,label:probe.ages.get(event.historicalPersonId)?.label??"Âge inconnu",explanation:probe.ages.get(event.historicalPersonId)?.explanation??""}:undefined;
       const props={type:"button",className:"jwsd-new-tl-item"+(item.point?" is-point":biography?" is-person":" is-period"),style:{left:item.start,top,width:item.point?item.labelVisible?item.labelWidth+18:16:biography?Math.max(item.width,item.labelWidth+6):item.width},onClick:e=>{e.stopPropagation();onSelect(event)},onMouseEnter:()=>onHover(event.id),onMouseLeave:()=>onHover(null),onFocus:()=>onHover(event.id),onBlur:()=>onHover(null),"aria-label":label+" · "+date,"aria-pressed":active,"data-event-id":event.id,"data-certainty":certainty,"data-fuzzy-start":event.fuzzyStart?"yes":"no","data-fuzzy-end":event.fuzzyEnd?"yes":"no",title:label+" · "+date};
-      if(biography&&!item.point)return I.jsx("button",{...props,children:I.jsx(jD,{event,width:item.width,isActive:active,label,labelOffset:labelOffset,labelWidth:item.labelWidth,markerOffset:calc&&related.marker!==null?related.marker-item.start:undefined,calculation:calc,probe:age})},item.id);
+      if(biography&&!item.point)return I.jsx("button",{...props,children:I.jsx(jD,{event,width:item.width,isActive:active,label,labelOffset:labelOffset,labelWidth:Math.min(item.labelWidth,Math.max(40,item.width-labelOffset)),markerOffset:calc&&related.marker!==null?related.marker-item.start:undefined,calculation:calc,probe:age})},item.id);
       if(item.point)return I.jsxs("button",{...props,children:[I.jsx("span",{className:"jwsd-new-tl-dot"+(uncertain?" is-uncertain":""),"aria-hidden":"true"}),item.labelVisible&&I.jsx("span",{className:"jwsd-new-tl-point-name",children:label})]},item.id);
       return I.jsxs("button",{...props,children:[I.jsx("span",{className:"jwsd-new-tl-interval"+(uncertain?" is-uncertain":""),"aria-hidden":"true"}),item.labelVisible&&labelSpace>=26&&I.jsx("span",{className:"jwsd-new-tl-period-name",style:{left:labelOffset,maxWidth:labelSpace},children:label})]},item.id);
     })})
@@ -100,5 +100,19 @@ def patch_timeline_rebuild(bundle: bytes) -> bytes:
     start=s.index('Ft.length>0&&I.jsx("section",{"data-testid":"timeline-context-dock"')
     end=s.index('I.jsxs("details",{className:"jwsd-tl-footer',start)
     assert 'pinned-event-' in s[start:end]
+    s=s[:start]+s[end:]
+    # Remove the old capped interval-track allocation entirely. Retain native category mapping.
+    start=s.index('wa=[],ua=[],Fa=va.map(Ia=>Ta(Ia.startPos));va.forEach(')
+    end=s.index('T[Fe]={categoryName:',start)
+    assert 'wa.length<xt' in s[start:end]
+    s=s[:start]+'''ua=va.map(Ia=>({id:Ia.id,startX:Ta(Ia.startPos),endX:Ta(Ia.isPoint?Ia.startPos:Ia.endPos),minYear:Ia.startYear,maxYear:Ia.endYear||Ia.startYear,primaryEvent:Ia}));'''+s[end:]
+    assert s.count('events:ua,numSublanes:wa.length,totalEventsCount:Oe.length')==1
+    s=s.replace('events:ua,numSublanes:wa.length,totalEventsCount:Oe.length','events:ua,totalEventsCount:Oe.length',1)
+    start=s.index('Oi=$.useMemo(()=>{const T=Array.from({length:HE}')
+    end=s.index('ot=$.useMemo(',start)
+    s=s[:start]+s[end:]
+    start=s.index('Ir=$.useMemo(()=>{const T=D.endX-D.startX')
+    end=s.index('hn=T=>',start)
+    assert 'bi=(KE+YE+Ks)' in s[start:end]
     s=s[:start]+s[end:]
     return (s+'\n'+TIMELINE_REBUILD+'\n').encode()
