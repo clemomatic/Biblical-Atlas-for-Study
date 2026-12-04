@@ -67,7 +67,81 @@ function jwsdCertaintyMeter({profile}){
     I.jsx("strong",{children:profile.label})
   ]});
 }
-function jwsdEvidenceMarkdown(record,title,event){
+const jwsdEmptyReviews=Object.freeze({});
+const jwsdReviewKinds={supports:"Confirme cette information",qualifies:"À nuancer",contradicts:"En désaccord",insufficient:"Source insuffisante"};
+const jwsdReviewClaims={start:"Borne de début",end:"Borne de fin",method:"Méthode / justification"};
+function jwsdClaimValue(record,claim){
+  return claim==="start"?record?.startLabel:claim==="end"?record?.endLabel:claim==="method"?[record?.datingMethod,record?.normalizedMethod,record?.notes,record?.positioningNotes].filter(Boolean).join(" · "):null;
+}
+function jwsdReviewEntry(record,claim,input){
+  const value=jwsdClaimValue(record,claim),source=String(input?.source||"").trim(),note=String(input?.note||"").trim();
+  if(!record?.id||!value||!Object.hasOwn(jwsdReviewKinds,input?.conclusion)||!source||!note||source.length>1000||note.length>4000)throw Error("Précise la référence, la conclusion et ta justification.");
+  if(/^[a-z][a-z0-9+.-]*:\/\//i.test(source)&&!jwsdEvidenceUrl(source))throw Error("Utilise un lien HTTPS ou une référence textuelle.");
+  return {recordId:record.id,claim,value,source,note,conclusion:input.conclusion,reviewedAt:new Date().toISOString()};
+}
+function jwsdReadReviewData(data){
+  if(!data||typeof data!=="object"||Array.isArray(data))return {};
+  const out={};
+  for(const entry of Object.values(data).slice(0,3000)){
+    if(!entry||typeof entry.recordId!=="string"||!Object.hasOwn(jwsdReviewClaims,entry.claim)||!Object.hasOwn(jwsdReviewKinds,entry.conclusion)||typeof entry.value!=="string"||typeof entry.source!=="string"||typeof entry.note!=="string"||!entry.source.trim()||!entry.note.trim()||entry.source.length>1000||entry.note.length>4000||typeof entry.reviewedAt!=="string")continue;
+    out[entry.recordId+":"+entry.claim]={recordId:entry.recordId,claim:entry.claim,value:entry.value,source:entry.source,note:entry.note,conclusion:entry.conclusion,reviewedAt:entry.reviewedAt};
+  }
+  return out;
+}
+const jwsdReviewAdapters=new WeakMap();
+function jwsdReviewAdapter(host){
+  let adapter=jwsdReviewAdapters.get(host);
+  if(adapter)return adapter;
+  let queue=Promise.resolve(),visible=host.jwsdReviews||{},listeners=new Set();
+  adapter={
+    get:()=>visible,
+    subscribe:fn=>{listeners.add(fn);return()=>listeners.delete(fn)},
+    save(record,claim,input){
+      let entry;
+      try{entry=jwsdReviewEntry(record,claim,input)}catch(error){return Promise.reject(error)}
+      const operation=queue.catch(()=>{}).then(async()=>{
+        const before=host.jwsdReviews||{};
+        host.jwsdReviews={...before,[record.id+":"+claim]:entry};
+        try{await host.enqueuePluginData()}catch(error){host.jwsdReviews=before;try{await host.enqueuePluginData()}catch{}throw error}
+        visible=host.jwsdReviews;for(const listener of listeners)listener();
+        return entry;
+      });
+      queue=operation;return operation;
+    }
+  };
+  jwsdReviewAdapters.set(host,adapter);
+  return adapter;
+}
+function jwsdUseReviews(store){
+  return $.useSyncExternalStore(store?.subscribe||(()=>()=>{}),store?.get||(()=>jwsdEmptyReviews));
+}
+function jwsdReviewState(record,entry){
+  if(!entry)return "À relire";
+  return jwsdClaimValue(record,entry.claim)===entry.value?"Relecture personnelle · "+jwsdReviewKinds[entry.conclusion]:"À revoir : information modifiée depuis la relecture";
+}
+function jwsdClaimReview({record,claim,store,entry}){
+  const value=jwsdClaimValue(record,claim);
+  const [source,setSource]=$.useState(entry?.source||""),[note,setNote]=$.useState(entry?.note||""),[conclusion,setConclusion]=$.useState(entry?.conclusion||"insufficient"),[saving,setSaving]=$.useState(false),[error,setError]=$.useState("");
+  if(!value)return null;
+  const submit=async e=>{
+    e.preventDefault();if(saving)return;setSaving(true);setError("");
+    try{await store.save(record,claim,{source,note,conclusion})}catch(err){setError(err instanceof Error?err.message:"Enregistrement non confirmé.")}
+    finally{setSaving(false)}
+  };
+  return I.jsxs("details",{className:"jwsd-claim-review",children:[
+    I.jsx("summary",{children:jwsdReviewClaims[claim]+" · "+jwsdReviewState(record,entry)}),
+    I.jsx("p",{className:"jwsd-dossier-note",children:value}),
+    entry&&I.jsxs("div",{className:"jwsd-dossier-muted",children:[I.jsx("p",{children:"Source relue : "+entry.source}),I.jsx("p",{children:entry.note}),I.jsx("p",{children:"Relecture locale : "+entry.reviewedAt.slice(0,10)})]}),
+    store&&I.jsxs("form",{className:"jwsd-claim-form",onSubmit:submit,children:[
+      I.jsxs("label",{children:["Référence précise ou URL de la source",I.jsx("input",{value:source,maxLength:1000,required:true,onChange:e=>setSource(e.target.value)})]}),
+      I.jsxs("label",{children:["Conclusion personnelle",I.jsx("select",{value:conclusion,onChange:e=>setConclusion(e.target.value),children:Object.entries(jwsdReviewKinds).map(([key,label])=>I.jsx("option",{value:key,children:label},key))})]}),
+      I.jsxs("label",{children:["Justification / passage exact / calcul",I.jsx("textarea",{value:note,required:true,maxLength:4000,rows:3,onChange:e=>setNote(e.target.value)})]}),
+      error&&I.jsx("p",{role:"alert",children:error}),
+      I.jsx("button",{type:"submit",className:"atlas-control",disabled:saving,children:saving?"Enregistrement…":"Enregistrer ma relecture"})
+    ]})
+  ]});
+}
+function jwsdEvidenceMarkdown(record,title,event,reviews){
   const p=jwsdDatingProfile(record,event);
   const lines=["**"+String(title).replace(/\n/g," ")+" — datation**","- Indice de confiance : "+p.label,"- Précision : "+p.precision,"- Méthode déclarée : "+p.method,"- État : justification et sources à relire."];
   if(record?.startLabel)lines.push("- Début : "+record.startLabel);
@@ -75,10 +149,11 @@ function jwsdEvidenceMarkdown(record,title,event){
   if(record?.notes)lines.push("\nJustification du corpus (non relue) : "+record.notes);
   if(record?.positioningNotes)lines.push("\nPositionnement : "+record.positioningNotes);
   for(const url of [...new Set(record?.sourceUrls||[])].map(jwsdEvidenceUrl).filter(Boolean))lines.push("- "+url);
+  for(const claim of Object.keys(jwsdReviewClaims)){const entry=reviews?.[record?.id+":"+claim];if(entry)lines.push("\nRelecture personnelle — "+jwsdReviewClaims[claim]+": "+jwsdReviewState(record,entry)+"\nSource : "+entry.source+"\n"+entry.note)}
   return lines.join("\n");
 }
-function jwsdDossier({entity,person,title,event,events,people,places,relations,onFit,onEvent,onPerson,onPlace,onInsert,onRelations,onReferences}){
-  const record=jwsdRecordFor(entity,entity===person?person:null),profile=jwsdDatingProfile(record,event||entity);
+function jwsdDossier({entity,person,title,event,events,people,places,relations,onFit,onEvent,onPerson,onPlace,onInsert,onRelations,onReferences,reviewStore}){
+  const reviews=jwsdUseReviews(reviewStore),record=jwsdRecordFor(entity,entity===person?person:null),profile=jwsdDatingProfile(record,event||entity);
   const refs=[...new Set((record?.citedReferences||[]).filter(r=>r!=="Atlas actuel"))];
   const urls=[...new Set(record?.sourceUrls||[])].map(jwsdEvidenceUrl).filter(Boolean);
   const fit=onFit&&jwsdFitEvent(event),bounds=fit?[fit.start,fit.end]:null;
@@ -94,23 +169,24 @@ function jwsdDossier({entity,person,title,event,events,people,places,relations,o
         I.jsx("dt",{children:"Fin déclarée"}),I.jsx("dd",{children:record.endLabel||"Non déterminée"}),
         I.jsx("dt",{children:"Précision"}),I.jsx("dd",{children:profile.precision}),I.jsx("dt",{children:"Méthode"}),I.jsx("dd",{children:profile.method}),
         I.jsx("dt",{children:"Confiance du corpus"}),I.jsx("dd",{children:profile.confidence}),
-        I.jsx("dt",{children:"Contrôle documentaire"}),I.jsx("dd",{children:"À relire — présence de sources, pas preuve de vérification"})
+        I.jsx("dt",{children:"Contrôle documentaire"}),I.jsx("dd",{children:"Sources présentes · relecture personnelle distincte"})
       ]}),
       record.notes&&I.jsxs("section",{children:[I.jsx("h4",{children:"Justification enregistrée"}),I.jsx("p",{className:"jwsd-dossier-note",children:record.notes})]}),
-      record.positioningNotes&&I.jsxs("section",{children:[I.jsx("h4",{children:"Pourquoi ce positionnement ?"}),I.jsx("p",{className:"jwsd-dossier-note",children:record.positioningNotes})]}),
+      record.positioningNotes&&I.jsxs("section",{children:[I.jsx("h4",{children:"Pourquoi ce positionnement ?"}),I.jsx("p",{className:"jwsd-dossier-note",children:record.positioningNotes})]}),reviewStore&&I.jsxs("section",{className:"jwsd-review-section",children:[I.jsx("h4",{children:"Ma relecture, affirmation par affirmation"}),I.jsx("p",{className:"jwsd-dossier-muted",children:"Tes conclusions sont conservées dans les données locales du plugin. Elles ne changent pas le corpus original ni son indice déclaré."}),...Object.keys(jwsdReviewClaims).map(claim=>I.jsx(jwsdClaimReview,{record,claim,store:reviewStore,entry:reviews[record.id+":"+claim]},record.id+":"+claim))]}),
       I.jsxs("details",{open:true,children:[I.jsx("summary",{children:"Références à examiner ("+(refs.length+urls.length)+")"}),I.jsx("ul",{children:refs.map(r=>I.jsx("li",{children:r},r))}),I.jsx("ul",{children:urls.map((url,i)=>I.jsx("li",{children:I.jsx("a",{href:url,target:"_blank",rel:"noreferrer",children:"Source "+(i+1)+" · "+new URL(url).hostname})},url))}),I.jsx("p",{className:"jwsd-dossier-muted",children:"Ces sources sont associées à la fiche entière. Elles ne constituent pas encore une preuve individualisée de chaque borne."})]})
     ]}):I.jsx("p",{className:"jwsd-dossier-muted",children:"Aucun enregistrement chronologique correspondant par identifiant stable. Consulte les références natives ; aucun niveau de précision n’est inventé."}),
     I.jsxs("div",{className:"jwsd-dossier-actions",children:[
       fit&&I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>onFit(event),children:"Cadrer cette période"}),
       I.jsx("button",{type:"button",className:"atlas-control",onClick:onReferences,children:"Toutes les sources"}),
       I.jsx("button",{type:"button",className:"atlas-control",onClick:onRelations,children:"Relations"}),
-      record&&onInsert&&I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>onInsert(jwsdEvidenceMarkdown(record,title,event)),children:"Ajouter la justification à ma note"})
+      record&&onInsert&&I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>onInsert(jwsdEvidenceMarkdown(record,title,event,reviews)),children:"Ajouter la justification à ma note"})
     ]}),
     around.length>0&&I.jsxs("details",{children:[I.jsx("summary",{children:"Dans la même fenêtre temporelle ("+around.length+")"}),I.jsx("p",{className:"jwsd-dossier-muted",children:"Chevauchement calculé des positions du corpus ; ne démontre ni rencontre, ni simultanéité certaine."}),I.jsx("div",{className:"jwsd-dossier-list",children:around.slice(0,30).map(e=>I.jsx("button",{type:"button",onClick:()=>onEvent(e),children:e.text},e.id))}),around.length>30&&I.jsx("p",{children:"30 premiers repères ; cadre la période pour explorer les autres."})]}),
     linked.length>0&&I.jsxs("details",{children:[I.jsx("summary",{children:"Lieux associés ("+linked.length+")"}),I.jsx("div",{className:"jwsd-dossier-list",children:linked.map(p=>I.jsx("button",{type:"button",onClick:()=>onPlace(p),children:p.name},p.id))})]})
   ]});
 }
-function jwsdAuditDialog({onClose}){
+function jwsdAuditDialog({onClose,reviewStore}){
+  const reviews=jwsdUseReviews(reviewStore);
   const [query,setQuery]=$.useState(""),[only,setOnly]=$.useState(false),[limit,setLimit]=$.useState(40);
   const rows=$.useMemo(()=>{const ids=jwsdCorpusIndex(uM);return uM.map(r=>jwsdAuditRecord(r,ids))},[]);
   const shown=rows.filter(r=>(!only||r.issues.length)&&[r.title,r.id,r.profile.method].join(" ").toLocaleLowerCase("fr").includes(query.toLocaleLowerCase("fr")));
@@ -122,7 +198,7 @@ function jwsdAuditDialog({onClose}){
     I.jsx("div",{className:"jwsd-dossier-list",children:counts.map((n,i)=>I.jsx("span",{children:["Non évaluée","Hypothèse","Plausible","Élevée déclarée","Très élevée déclarée"][i]+" : "+n},i))}),
     I.jsx("input",{type:"search",value:query,placeholder:"Titre, identifiant, méthode",onChange:e=>{setQuery(e.target.value);setLimit(40)},"aria-label":"Filtrer le registre"}),
     I.jsxs("label",{children:[I.jsx("input",{type:"checkbox",checked:only,onChange:e=>setOnly(e.target.checked)})," Contrôles structurels à examiner"]}),
-    I.jsx("div",{className:"jwsd-audit-results",children:shown.slice(0,limit).map(r=>I.jsxs("details",{children:[I.jsx("summary",{children:r.title+" · "+r.id}),I.jsx(jwsdCertaintyMeter,{profile:r.profile}),I.jsx("p",{children:r.profile.method+" · "+r.profile.precision+" · "+r.review}),I.jsx("p",{children:r.issues.length?r.issues.join(" ; "):"Aucune anomalie structurelle détectée par ces contrôles."})]},r.id))}),
+    I.jsx("div",{className:"jwsd-audit-results",children:shown.slice(0,limit).map(r=>I.jsxs("details",{children:[I.jsx("summary",{children:r.title+" · "+r.id}),I.jsx(jwsdCertaintyMeter,{profile:r.profile}),I.jsx("p",{children:r.profile.method+" · "+r.profile.precision+" · "+r.review}),I.jsx("p",{children:Object.keys(jwsdReviewClaims).filter(claim=>reviews[r.id+":"+claim]).length+" relecture(s) personnelle(s) consignée(s)"}),I.jsx("p",{children:r.issues.length?r.issues.join(" ; "):"Aucune anomalie structurelle détectée par ces contrôles."})]},r.id))}),
     shown.length>limit&&I.jsx("button",{type:"button",className:"atlas-control",onClick:()=>setLimit(limit+40),children:"Afficher 40 autres fiches"})
   ]});
 }
@@ -152,15 +228,20 @@ def patch_dossier(bundle:bytes)->bytes:
     once('["natural-relief","Fond physique",Q?"Relief détaillé si disponible, hydrographie et paysages":"Sans routes modernes",Nh],','["natural-relief","Fond physique",Q?"Fond général et hydrographie":"Sans routes modernes",Nh],...(Q?[["terrain-detail","Relief détaillé","Ombrage Mapterhorn · en ligne ou cache",Nh]]:[]),')
     once('I.jsx(TA,{"aria-hidden":"true",className:\x60size-4 text-[var(--color-ink-muted)] transition-transform \x24{he?"rotate-180":""}\x60})]}),n&&n.startYear','I.jsx(TA,{"aria-hidden":"true",className:\x60size-4 text-[var(--color-ink-muted)] transition-transform \x24{he?"rotate-180":""}\x60})]}),I.jsx(jwsdTerrainStatus,{status:jwsdTerrain,online:v,mode:_}),n&&n.startYear')
     # Compact dossier replaces the decorative hero, preserves native relationships and references.
-    once('onExplorePeriod:jwsdExplore,hideOnMobile:w=!1','onExplorePeriod:jwsdExplore,onFitPeriod:jwsdFit,onInsertEvidence:jwsdInsert,hideOnMobile:w=!1')
+    once('onExplorePeriod:jwsdExplore,hideOnMobile:w=!1','onExplorePeriod:jwsdExplore,onFitPeriod:jwsdFit,onInsertEvidence:jwsdInsert,reviewStore:jwsdReviews,hideOnMobile:w=!1')
     start=s.index('I.jsxs("div",{className:"relative shrink-0",children:[I.jsx(q5,{title:U,type:O,media:de,')
     end=s.index(',I.jsx("div",{role:"tablist","aria-label":"Sections de la fiche"',start)
     s=s[:start]+'I.jsx(jwsdDossierHeader,{title:U,type:O,onClose:p})'+s[end:]
     once('label:"Présentation",icon:UE','label:"Étude",icon:UE')
-    once('I.jsx(Lr,{icon:I.jsx(UE,{className:"size-4"}),children:"En bref"})','I.jsx(jwsdDossier,{entity:oe,person:fe,title:U,event:t||d.find(re=>re.id===fe?.legacyEventId)||d.find(re=>re.historicalPersonId===fe?.id&&re.historicalPersonSpanKind==="lifespan"),events:d,people:g,places:o,onFit:jwsdFit,onEvent:h,onPerson:B,onPlace:v,onInsert:jwsdInsert,onRelations:()=>D("relations"),onReferences:()=>D("references")})')
-    once('onExplorePeriod:jwsdEvent=>{const context=jwsdEventContext(jwsdEvent);if(context)V(context)},hideOnMobile:','onExplorePeriod:jwsdEvent=>{const context=jwsdEventContext(jwsdEvent);if(context)V(context)},onFitPeriod:jwsdEvent=>{const fit=jwsdFitEvent(jwsdEvent);if(!fit)return;const pad=Math.max((fit.end-fit.start)*.12,.5);l("timeline");Re();Q(old=>({period:{startYear:fit.start-pad,endYear:fit.end+pad},key:old.key+1}))},onInsertEvidence:t?.onInsertEvidence,hideOnMobile:')
-    once('onSelectionChange:V,linkForSelection:t.linkForSelection','onSelectionChange:V,onInsertEvidence:text=>t._uxInsertDiscovery(text,t._uxNoteTargetPath),linkForSelection:t.linkForSelection')
+    once('I.jsx(Lr,{icon:I.jsx(UE,{className:"size-4"}),children:"En bref"})','I.jsx(jwsdDossier,{entity:oe,person:fe,title:U,event:t||d.find(re=>re.id===fe?.legacyEventId)||d.find(re=>re.historicalPersonId===fe?.id&&re.historicalPersonSpanKind==="lifespan"),events:d,people:g,places:o,onFit:jwsdFit,onEvent:h,onPerson:B,onPlace:v,onInsert:jwsdInsert,reviewStore:jwsdReviews,onRelations:()=>D("relations"),onReferences:()=>D("references")})')
+    once('onExplorePeriod:jwsdEvent=>{const context=jwsdEventContext(jwsdEvent);if(context)V(context)},hideOnMobile:','onExplorePeriod:jwsdEvent=>{const context=jwsdEventContext(jwsdEvent);if(context)V(context)},onFitPeriod:jwsdEvent=>{const fit=jwsdFitEvent(jwsdEvent);if(!fit)return;const pad=Math.max((fit.end-fit.start)*.12,.5);l("timeline");Re();Q(old=>({period:{startYear:fit.start-pad,endYear:fit.end+pad},key:old.key+1}))},onInsertEvidence:t?.onInsertEvidence,reviewStore:t?.reviewStore,hideOnMobile:')
+    once('onSelectionChange:V,linkForSelection:t.linkForSelection','onSelectionChange:V,onInsertEvidence:text=>t._uxInsertDiscovery(text,t._uxNoteTargetPath),reviewStore:jwsdReviewAdapter(t),linkForSelection:t.linkForSelection')
+    # Reuse the existing serialized plugin-data queue; reviews are separate from dates and research.
+    once('const a=await this.loadData();try{this.settings=', 'const a=await this.loadData();this.jwsdReviews=jwsdReadReviewData(a?.jwsdChronologyReviews);try{this.settings=')
+    once('bibleLabCollection:this.researchCollection,bibleLabArchive:this.researchArchive};return this.dataWriteQueue=', 'bibleLabCollection:this.researchCollection,bibleLabArchive:this.researchArchive,jwsdChronologyReviews:this.jwsdReviews||{}};return this.dataWriteQueue=')
+    once('searchQuery:y,ageProbe:B})=>{','searchQuery:y,ageProbe:B,reviewStore:jwsdReviews})=>{')
+    once('searchQuery:"",ageProbe:t?.ageProbe})','searchQuery:"",ageProbe:t?.ageProbe,reviewStore:t?.reviewStore})')
     # Reuse the stable Alpha 34 zoom controller. Store exact prior scale and ratio.
     once('jwsdZoom=jwsdUseTimelineZoom(U,z,Ve,N,R,g),et=jwsdZoom.read;', 'jwsdZoom=jwsdUseTimelineZoom(U,z,Ve,N,R,g),[jwsdFrames,jwsdSetFrames]=$.useState([]),[jwsdAuditOpen,jwsdSetAuditOpen]=$.useState(false),et=jwsdZoom.read;')
-    once('I.jsx(jwsdNewTimelineCanvas,{eras:t,books:mr,','jwsdAuditOpen&&I.jsx(jwsdAuditDialog,{onClose:()=>jwsdSetAuditOpen(false)}),I.jsx(jwsdNewTimelineCanvas,{onFit:event=>{const fit=jwsdFitEvent(event),el=U.current;if(!fit||!el)return;const frame=jwsdFitPeriod(fit.start,fit.end,ta,Ve,el.clientWidth);if(!frame)return;jwsdSetFrames(old=>[...old.slice(-9),{scale:z,ratio:(el.scrollLeft+el.clientWidth/2)/We}]);jwsdZoom.request(frame.scale,el.clientWidth/2,frame.ratio)},onBack:jwsdFrames.length?()=>{const el=U.current,frame=jwsdFrames[jwsdFrames.length-1];if(!el||!frame)return;jwsdSetFrames(old=>old.slice(0,-1));jwsdZoom.request(frame.scale,el.clientWidth/2,frame.ratio)}:null,onAudit:()=>jwsdSetAuditOpen(true),eras:t,books:mr,')
+    once('I.jsx(jwsdNewTimelineCanvas,{eras:t,books:mr,','jwsdAuditOpen&&I.jsx(jwsdAuditDialog,{onClose:()=>jwsdSetAuditOpen(false),reviewStore:jwsdReviews}),I.jsx(jwsdNewTimelineCanvas,{onFit:event=>{const fit=jwsdFitEvent(event),el=U.current;if(!fit||!el)return;const frame=jwsdFitPeriod(fit.start,fit.end,ta,Ve,el.clientWidth);if(!frame)return;jwsdSetFrames(old=>[...old.slice(-9),{scale:z,ratio:(el.scrollLeft+el.clientWidth/2)/We}]);jwsdZoom.request(frame.scale,el.clientWidth/2,frame.ratio)},onBack:jwsdFrames.length?()=>{const el=U.current,frame=jwsdFrames[jwsdFrames.length-1];if(!el||!frame)return;jwsdSetFrames(old=>old.slice(0,-1));jwsdZoom.request(frame.scale,el.clientWidth/2,frame.ratio)}:null,onAudit:()=>jwsdSetAuditOpen(true),eras:t,books:mr,')
     return (s+'\n'+DOSSIER_HELPER+'\n').encode()
