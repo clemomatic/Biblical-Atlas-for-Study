@@ -41,7 +41,7 @@ function jwsdDiscoveryDialog({events,onClose,onSelect}){
   },[]);
   return I.jsxs("dialog",{ref:dialog,className:"jwsd-tl-discovery-dialog",role:"dialog","aria-modal":"true","aria-labelledby":titleId,onCancel:event=>{event.preventDefault();onClose()},children:[
     I.jsxs("header",{className:"jwsd-tl-discovery-header",children:[
-      I.jsxs("div",{children:[I.jsx("h2",{id:titleId,children:"À explorer"}),I.jsx("p",{children:events.length+" événements proches sur la frise"})]}),
+      I.jsxs("div",{children:[I.jsx("h2",{id:titleId,children:"À explorer"}),I.jsx("p",{children:events.length+" éléments chronologiques à consulter"})]}),
       I.jsx("button",{ref:close,type:"button",className:"atlas-control",onClick:onClose,"aria-label":"Fermer la liste",children:"Fermer"})
     ]}),
     I.jsx("div",{className:"jwsd-tl-discovery-list",children:events.map(event=>I.jsxs("button",{type:"button",className:"jwsd-tl-discovery-entry",onClick:()=>onSelect(event),children:[
