@@ -135,6 +135,22 @@ function jwsdStudyPanel({hub,entityKey}){
 function jwsdStudyHub(host,snapshot){
   return {graph:snapshot.studyGraph,catalog:snapshot.atlas.catalog,open:host.openNote,ensure:host.openEntityNote,link:host.linkNote,research:host.newResearch,navigate:host.openEntity,investigate:host.newInvestigation,search:path=>host.run((async()=>{const file=host.app.vault.getAbstractFileByPath(path);if(!(file instanceof Y.TFile))throw Error("Note introuvable.");await host.storage.open(path);host._uxRememberNote?.(file);await host.openBibleLab(undefined,undefined,file)})())};
 }
+function jwsdOwnedNote(notes,key){
+  const found=(notes||[]).filter(n=>n.uid&&n.kind!=="research"&&key===n.kind+":vault-"+n.uid&&!n.warnings?.length);
+  return found.length===1?found[0]:null;
+}
+async function jwsdMoveOwnedPlace(host,selection,coordinates){
+  const note=jwsdOwnedNote(host.snapshot.notes,selection.key);
+  if(!note||host.snapshot.notes.some(n=>n.edit?.key===selection.key))return host.persistEntity(selection,n=>({...n,coordinates}));
+  if(!Array.isArray(coordinates)||coordinates.length!==2||!coordinates.every(Number.isFinite)||Math.abs(coordinates[0])>85||Math.abs(coordinates[1])>180)throw Error("Coordonnées invalides.");
+  const file=host.app.vault.getAbstractFileByPath(note.path);
+  if(!(file instanceof Y.TFile))throw Error("Note de lieu introuvable.");
+  await host.app.fileManager.processFrontMatter(file,front=>{
+    if(front.atlas_uid!==note.uid||front.atlas_kind!=="place")throw Error("La fiche a changé. Réessaie après l’actualisation de la carte.");
+    front.atlas_latitude=coordinates[0];front.atlas_longitude=coordinates[1];
+  });
+  // Obsidian's metadata changed event refreshes the map once properties are indexed.
+}
 function jwsdStudyPersonalPerson(note){
   const id="vault-"+note.uid;
   const keys=note.keys.map(jwsdStudyKey).filter(Boolean),span=kg(note.startYear,note.endYear);
@@ -177,7 +193,7 @@ def patch_connected(bundle:bytes)->bytes:
     once('return l==="event"&&(g===void 0||p===void 0||p<g)','return (l==="event"||l==="person")&&(g===void 0||p===void 0||p<g)')
     once('l==="event"&&a.atlas_end_year!==void 0','(l==="event"||l==="person")&&a.atlas_end_year!==void 0')
     once('function G4(t){const e=[],a=[],i=new Set;','function G4(t){const e=[],a=[],people=[],i=new Set;')
-    once('if(n.kind==="event"&&n.startYear!==void 0','if(n.kind==="person"){try{people.push(jwsdStudyPersonalPerson(n))}catch{}}if(n.kind==="event"&&n.startYear!==void 0')
+    once('if(n.kind==="event"&&n.startYear!==void 0','if(n.kind==="person"){try{people.push(jwsdStudyPersonalPerson(n))}catch(error){n.warnings.push(error instanceof Error?error.message:"Personnage personnel invalide.")}}if(n.kind==="event"&&n.startYear!==void 0')
     once('return{events:e,places:a}}function $d','return{events:e,places:a,people}}function $d')
     once('for(const R of a.places)e.set(\x60place:\x24{R.id}\x60,_l("place",R));','for(const R of a.places)e.set(\x60place:\x24{R.id}\x60,_l("place",R));for(const R of a.people)e.set("person:"+R.id,_l("person",R));')
     # Personal marker IDs are stable, and the original event/place note schema is kept.
@@ -198,7 +214,13 @@ def patch_connected(bundle:bytes)->bytes:
     once('this.addCommand({id:"open-atlas",name:"Ouvrir l’Atlas",callback:()=>this.run(this.openAtlas())}),','this.addCommand({id:"open-atlas",name:"Ouvrir l’Atlas",callback:()=>this.run(this.openAtlas())}),this.addCommand({id:"atlas-connected-note",name:"Explorer les fiches liées à la note active",callback:()=>this.run(this.jwsdJumpFromNote(this.app.workspace.getActiveFile()))}),')
     # Resolve links again after Obsidian finishes resolving metadata (including rename or creation).
     once('this.registerEvent(this.app.metadataCache.on("changed",p=>this.run(this.indexFile(p)))),','this.registerEvent(this.app.metadataCache.on("changed",p=>this.run(this.indexFile(p)))),this.registerEvent(this.app.metadataCache.on("resolved",()=>{clearTimeout(this.jwsdGraphTimer);this.jwsdGraphTimer=setTimeout(()=>this.jwsdRefreshGraph(),180)})),this.register(()=>clearTimeout(this.jwsdGraphTimer)),')
+    # Reuse the personal note itself for editing its properties. Never materialize
+    # a second competing atlas_data override merely to move a note-owned place.
+    once('this.editEntity=e=>{const a=this.snapshot.atlas.all.get(e.key)??e,','this.editEntity=e=>{const note=jwsdOwnedNote(this.snapshot.notes,e.key);if(note&&!this.snapshot.notes.some(n=>n.edit?.key===e.key)){this.openNote(note.path);return}const a=this.snapshot.atlas.all.get(e.key)??e,')
+    once('i&&this.run(this.persistEntity(i,n=>({...n,coordinates:a})))','i&&this.run(jwsdMoveOwnedPlace(this,i,a))')
+    once('notes:"Recherche personnelle conservée dans le coffre Obsidian ; elle ne modifie pas le corpus documentaire.",sources:', 'notes:"Recherche personnelle conservée dans le coffre Obsidian ; elle ne modifie pas le corpus documentaire.",personalization:{path:n.path,created:true,revision:0},sources:')
     # Surface the same live graph in both standard and floating Atlas, with native controls.
+    once('[e,a,jwsdStudySearch,n.atlas,n.settings.allowOnlineMaps,_,V,t,D,f,ee,W,K]','[e,a,jwsdStudySearch,n.atlas,n.studyGraph,n.settings.allowOnlineMaps,_,V,t,D,f,ee,W,K]')
     once('reviewStore:jwsdReviewAdapter(t),linkForSelection:','reviewStore:jwsdReviewAdapter(t),studyHub:jwsdStudyHub(t,n),linkForSelection:')
     once('pe=$.useMemo(()=>l?n.notes.filter(de=>de.keys.includes(l.key)):[],[n.notes,l?.key])','pe=$.useMemo(()=>l?n.studyGraph?.byKey.get(l.key)||[]:[],[n.studyGraph,l?.key])')
     once('de.keys.map(he=>{const je=X.get(he)','(de.studyKeys||de.keys).map(he=>{const je=X.get(he)')
