@@ -84,6 +84,22 @@ function jwsdDeskConnections(snapshot,key,path){
   }
   return {items:[...connections.values()].slice(0,18),notes:[...relevant.values()].sort((a,b)=>b.keys.size-a.keys.size).slice(0,5)};
 }
+function jwsdDeskGraph(view,parent,context,state){
+  const host=view.host,store=jwsdDeskStore(host),snapshot=host.getSnapshot(),center=snapshot.atlas.catalog.get(state.entity),note=snapshot.notes.find(n=>n.path===state.path);
+  if(!context.items.length)return;
+  const graph=parent.createDiv({cls:"jwsd-desk-graph",attr:{role:"group","aria-label":"Graphe des connexions de l’étude"}});
+  const hub=graph.createDiv({cls:"jwsd-desk-graph-hub"});
+  hub.createSpan({text:center?"Fiche explorée":"Étude active"});
+  hub.createEl("strong",{text:center?.title||note?.title||"Ma recherche"});
+  const nodes=graph.createDiv({cls:"jwsd-desk-graph-nodes"});
+  for(const row of context.items.slice(0,6)){
+    const b=nodes.createEl("button",{cls:"jwsd-desk-graph-node",attr:{type:"button",title:row.reasons.join(" · ")}});
+    b.createEl("strong",{text:row.item.title});
+    b.createSpan({text:row.reasons.includes("Note active")?"Note active":row.reasons.includes("Relation du corpus")?"Corpus":"Notes communes"});
+    b.onclick=()=>{store.set({entity:row.item.key});host.openEntity(row.item.key)};
+  }
+  if(context.items.length>6)graph.createEl("small",{text:context.items.length+" connexions · autres pistes ci-dessous"});
+}
 function jwsdDeskContextLine(view,root){
   root.empty();
   const host=view.host,store=jwsdDeskStore(host),state=store.get(),file=jwsdDeskActive(host);
@@ -129,7 +145,7 @@ function jwsdDeskHome(view){
         const item=row.item||row.note;
         const btn=group.createEl("button",{cls:"jwsd-desk-result",attr:{type:"button"}});
         btn.createEl("strong",{text:item.title});btn.createSpan({text:kind==="entity"?({person:"Personnage",event:"Événement",place:"Lieu",route:"Trajet"}[item.type]||item.type):item.path});
-        btn.onclick=()=>kind==="entity"?(store.set({entity:item.key,query:q}),host.openEntity(item.key)):host.run(host.jwsdResumeStudy(item.path));
+        btn.onclick=()=>kind==="entity"?(store.set({entity:item.key,query:q}),host.openEntity(item.key)):host.openNote(item.path);
       }
     }
   }
@@ -158,8 +174,11 @@ function jwsdDeskHome(view){
   if(context.items.length||context.notes.length){
     const discover=root.createDiv({cls:"jwsd-desk-card"});discover.createEl("h3",{text:"Pistes à explorer"});
     discover.createEl("p",{cls:"jwsd-desk-muted",text:"Relations du corpus et liens de tes notes, pas des conclusions automatiques."});
-    for(const row of context.items.slice(0,8)){const b=discover.createEl("button",{cls:"jwsd-desk-result",attr:{type:"button"}});b.createEl("strong",{text:row.item.title});b.createSpan({text:row.reasons.join(" · ")});b.onclick=()=>{store.set({entity:row.item.key});host.openEntity(row.item.key)}}
-    for(const row of context.notes){const b=discover.createEl("button",{cls:"jwsd-desk-result",attr:{type:"button"}});b.createEl("strong",{text:row.note.title});b.createSpan({text:row.note.sections?.conclusions?.slice(0,140)||row.note.path});b.onclick=()=>host.run(host.jwsdResumeStudy(row.note.path))}
+    jwsdDeskGraph(view,discover,context,state);
+    const all=discover.createEl("details");all.createEl("summary",{text:"Toutes les pistes · "+context.items.length});
+    for(const row of context.items){const b=all.createEl("button",{cls:"jwsd-desk-result",attr:{type:"button"}});b.createEl("strong",{text:row.item.title});b.createSpan({text:row.reasons.join(" · ")});b.onclick=()=>{store.set({entity:row.item.key});host.openEntity(row.item.key)}}
+    if(context.notes.length)discover.createEl("h4",{text:"Retrouver mes anciennes recherches"});
+    for(const row of context.notes){const b=discover.createEl("button",{cls:"jwsd-desk-result",attr:{type:"button"}});b.createEl("strong",{text:row.note.title});b.createSpan({text:row.note.sections?.conclusions?.slice(0,140)||row.note.path});b.onclick=()=>host.openNote(row.note.path)}
   }
   const recent=state.recent.filter(p=>p!==state.path&&jwsdDeskFile(host,p));
   if(recent.length){const box=root.createDiv({cls:"jwsd-desk-card"});box.createEl("h3",{text:"Reprendre une étude"});for(const path of recent.slice(0,5))He(box,jwsdDeskFile(host,path).basename,"history",()=>host.run(host.jwsdResumeStudy(path)))}
@@ -190,7 +209,7 @@ function jwsdDeskQuickInsert(host,text,kind){
   const file=jwsdDeskActive(host);if(!file)return false;
   const target=jwsdDiscoveryTargets(host.app.workspace,file.path).find(t=>t.path===file.path);
   if(!target)return false;
-  if(!jwsdInsertDiscoveryText(target.view.editor,text,jwsdDiscoveryKind(text,kind)))return false;
+  try{if(!jwsdInsertDiscoveryText(target.view.editor,text,jwsdDiscoveryKind(text,kind)))return false}catch(error){console.error("JWSD insertion",error);return false}
   new Y.Notice("Ajouté à "+file.basename+" · "+(jwsdDiscoveryKind(text,kind)==="references"?"Références":"Recherches"));
   return true;
 }
@@ -222,7 +241,7 @@ def patch_study_desk(bundle:bytes)->bytes:
     once('async updateActiveNote(e){const a=++this.sequence;','async updateActiveNote(e){e=jwsdDeskActive(this.host)||e;const a=++this.sequence;')
     once('const jwsdNote=jwsdSource??this.app.workspace.getActiveFile();','const jwsdNote=jwsdSource??jwsdDeskActive(this)??this.app.workspace.getActiveFile();')
     once('await this.indexFile(i),await this.storage.open(i.path)}).open()},this.newInvestigation=','await this.indexFile(i),this.jwsdActivateStudy(i),await this.storage.open(i.path)}).open()},this.newInvestigation=')
-    once('this.storage.ensureEntityNote(e).then(async a=>(await this.indexFile(a),this.storage.open(a.path)))','this.storage.ensureEntityNote(e).then(async a=>(await this.indexFile(a),this.jwsdActivateStudy(a),this.storage.open(a.path)))')
+    once('this.storage.ensureEntityNote(e).then(async a=>(await this.indexFile(a),this.storage.open(a.path)))','this.storage.ensureEntityNote(e).then(async a=>(await this.indexFile(a),!jwsdDeskActive(this)&&this.jwsdActivateStudy(a),this.storage.open(a.path)))')
     once('this.tabs.empty();const a=this.tabs.createDiv({cls:"biblelab-focus-nav"','this.tabs.empty();jwsdDeskHeader(this);const a=this.tabs.createDiv({cls:"biblelab-focus-nav"')
     # One main navigation; old modules remain accessible from the home disclosure.
     start=s.index('for(const o of[{key:"wol",label:"Recherche"')
@@ -241,5 +260,6 @@ def patch_study_desk(bundle:bytes)->bytes:
     # Maintain a stable context in the Atlas; the original notebook remains available.
     once('children:[I.jsxs("header",{className:"atlas-vault-toolbar"','children:[I.jsx(jwsdAtlasStudyContext,{host:t,selection:l}),I.jsxs("header",{className:"atlas-vault-toolbar"')
     once('onClick:()=>void t.openBibleLab(),children:[I.jsx(Go,{size:16}),I.jsx("span",{children:"Explorer"})]','onClick:()=>void (t.jwsdShowDesk?t.jwsdShowDesk("home"):t.openBibleLab()),children:[I.jsx(Go,{size:16}),I.jsx("span",{children:"Étude"})]')
+    once('children:"Mon carnet"','children:"Études liées"')
     # Do not rewrite extracted helpers after append. The discovery helper is updated in its own patch.
     return (s+'\n'+STUDY_DESK_HELPER+'\n').encode()
