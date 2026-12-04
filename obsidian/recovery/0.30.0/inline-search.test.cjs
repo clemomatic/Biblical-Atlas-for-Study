@@ -85,6 +85,55 @@ const {chromium}=require(process.env.JWSD_PLAYWRIGHT);
     return [timeout.status,bad.status,unknown.status,empty.status,external,crossQuery];
   },await page.evaluate(()=>fixture.pending[4].args.url));
   assert.deepEqual(guards,['timeout','unavailable','unrecognized','empty',null,null]);
+  // Roadmap: ranking is optional and stable; variants never dispatch a network request.
+  const enhanced=await page.evaluate(()=>{
+    const rows=[{label:"Autre",source:"humilité"},{label:"Humilité",excerpt:""},{label:"HUMILITE",excerpt:""}];
+    return {rank:jwsdRankRows(rows,"humilité").map(x=>x.label),original:rows.map(x=>x.label),variants:jwsdVariants("L’humilité"),normalize:jwsdNormalizeQuery("Jean 3：16–18"),guide:new URL(jwsdSearchIntent("foi","guide","par").url).searchParams.getAll("fc[]")};
+  });
+  assert.deepEqual(enhanced.rank,['Humilité','HUMILITE','Autre']);
+  assert.deepEqual(enhanced.original,['Autre','Humilité','HUMILITE']);
+  assert.deepEqual(enhanced.variants,["L'humilité","L'humilite"]);
+  assert.equal(enhanced.normalize,'Jean 3:16-18');
+  assert.deepEqual(enhanced.guide,['dx']);
+  // Local full-text search never calls WOL, and retains exact paths and line numbers.
+  await page.evaluate(()=>{
+    const files=[{path:"Étude/A.md",basename:"A",stat:{mtime:1,size:100}},{path:"Autre/A.md",basename:"A",stat:{mtime:1,size:100}},{path:"Grand.md",basename:"Grand",stat:{mtime:1,size:2000000}}];
+    let reads=0;
+    fixture.view.app={vault:{getMarkdownFiles:()=>files,cachedRead:async f=>{reads++;return f.path.startsWith("Étude")?"Titre\nL’humilité est importante.\nFin":"Autre contenu"}}};
+    fixture.view.vaultIndex={open:async row=>window.noteOpened=row};
+    window.localReads=()=>reads;
+    window.local=jwsdSearchLocal(fixture.view,"humilite");
+  });
+  await page.evaluate(()=>window.local);
+  assert.equal(await page.getByText('Étude/A.md · ligne 2',{exact:true}).count(),1);
+  assert.equal(await page.getByText('Autre/A.md · ligne 2',{exact:true}).count(),0);
+  assert.equal(await page.evaluate(()=>fixture.pending.length),5);
+  assert.equal(await page.evaluate(()=>window.localReads()),2);
+  await page.getByRole('button',{name:'Ouvrir la note',exact:true}).click();
+  assert.equal(await page.evaluate(()=>window.noteOpened.path),'Étude/A.md');
+  await page.evaluate(()=>jwsdSearchLocal(fixture.view,"humilité"));
+  assert.equal(await page.evaluate(()=>window.localReads()),2);
+  await page.getByRole('button',{name:'Fermer',exact:true}).click();
+  // Reopen prior results without querying WOL again.
+  await page.evaluate(()=>{const state=jwsdResearchState(fixture.view);const saved=[...state.recent.values()].find(x=>x.query==="humilité");jwsdRestoreSearch(fixture.view,saved)});
+  assert.equal(await page.locator('.jwsd-inline-search-result').count(),2);
+  assert.equal(await page.evaluate(()=>fixture.pending.length),5);
+  const links=await page.evaluate(()=>{
+    const html='<nav><a href="/fr/wol/d/r30/lp-f/999">Navigation</a></nav><article><a href="/fr/wol/b/r30/lp-f/nwt/43/3">Jean 3:16</a><a href="/fr/wol/d/r30/lp-f/123#h=7">Référence</a><a href="/fr/wol/d/r30/lp-f/123#h=7">Doublon</a><a href="https://evil.example">Externe</a></article>';
+    return jwsdParseDocumentLinks(html,"https://wol.jw.org/fr/wol/d/r30/lp-f/100");
+  });
+  assert.equal(links.status,'ok');assert.equal(links.rows.length,2);
+  assert.equal(links.rows[1].url,'https://wol.jw.org/fr/wol/d/r30/lp-f/123#h=7');
+  await page.getByRole('button',{name:'Références',exact:true}).first().click();
+  await page.waitForFunction(()=>fixture.pending.length===6);
+  await page.evaluate(()=>fixture.pending[5].resolve({status:200,text:'<article><a href="/fr/wol/d/r30/lp-f/555">Renvoi test</a></article>'}));
+  await page.getByRole('button',{name:'Renvoi test',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Fermer les références'}).click();
+  // Concurrent saves use latest collection state, not two competing snapshots.
+  await page.evaluate(async()=>{await Promise.all([jwsdSaveSearchResult(fixture.view,{url:"https://wol.jw.org/fr/wol/d/r30/lp-f/777",label:"Source 777"}),jwsdSaveSearchResult(fixture.view,{url:"https://wol.jw.org/fr/wol/d/r30/lp-f/778",label:"Source 778"})])});
+  assert.equal(await page.evaluate(()=>fixture.collection.captures.length),3);
+  console.log('Roadmap 26–30: Unicode normalization, stable ranking, source scope, local full text and cache, recent restore, official document links, concurrent collection writes passed.');
+
   await page.evaluate(()=>document.body.classList.add('theme-dark'));
   assert.ok(await page.locator('.jwsd-inline-search').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   assert.deepEqual(errors,[]);
