@@ -15,25 +15,30 @@ function jwsdZoomTarget(scale,anchor,ratio,span,width,min,max){
   return {scale:next,canvas,left:Math.max(0,Math.min(Math.max(0,canvas-width),ratio*canvas-x)),anchor:x,ratio};
 }
 function jwsdUseTimelineZoom(ref,z,span,setScale,setViewport,active){
-  const pending=$.useRef(null),model=$.useRef(null),committed=$.useRef(null);
+  const pending=$.useRef(null),model=$.useRef(null),committed=$.useRef(null),exact=$.useRef(null);
   const last=$.useRef({scale:z,canvas:Math.max(1200,span*z),left:0,width:0});
   const read=()=>{
     const el=ref.current;if(!el||!el.clientWidth)return;
     const width=el.clientWidth,left=el.scrollLeft;
-    last.current={scale:z,canvas:Math.max(1200,span*z),left,width};
+    const canvas=Math.max(1200,span*z);
+    if(exact.current&&(exact.current.canvas!==canvas||Math.abs(exact.current.left-left)>1))exact.current=null;
+    last.current={scale:z,canvas,left,width};
     setViewport(old=>old.startX===left&&old.endX===left+width?old:{startX:left,endX:left+width});
   };
   const apply=target=>{
     const el=ref.current;if(!el||!el.clientWidth)return;
     // The width is committed by React before this layout effect; never scroll a stale canvas.
     el.scrollLeft=Math.max(0,Math.min(el.scrollWidth-el.clientWidth,target.left));
+    const actual=el.scrollLeft,ideal=target.ratio*target.canvas-target.anchor;
+    exact.current={canvas:target.canvas,left:actual,anchor:target.anchor,ratio:Math.abs(ideal-actual)<=1?target.ratio:(actual+target.anchor)/target.canvas};
     pending.current=null;read();
   };
   const request=(scale,anchor,explicitRatio)=>{
     const el=ref.current;if(!el||!el.clientWidth)return;
     const width=el.clientWidth,base=pending.current||{scale:z,canvas:Math.max(1200,span*z),left:el.scrollLeft};
     const x=Math.max(0,Math.min(width,anchor??width/2));
-    const ratio=explicitRatio??(base.left+x)/base.canvas;
+    const precise=pending.current||exact.current;
+    const ratio=explicitRatio??(precise&&precise.canvas===base.canvas&&Math.abs(precise.left-base.left)<=1?precise.ratio+(x-precise.anchor)/base.canvas:(base.left+x)/base.canvas);
     const target=jwsdZoomTarget(scale,x,ratio,span,width,NA,Jd);
     if(!target)return;
     pending.current=target;
@@ -56,7 +61,7 @@ function jwsdUseTimelineZoom(ref,z,span,setScale,setViewport,active){
     const resize=()=>{
       const width=el.clientWidth;if(!width)return;
       if(oldWidth&&oldWidth!==width&&!pending.current){
-        const previous=last.current,ratio=(previous.left+previous.width/2)/previous.canvas;
+        const previous=last.current,precise=exact.current,ratio=precise&&precise.canvas===previous.canvas&&Math.abs(precise.left-previous.left)<=1?precise.ratio+(previous.width/2-precise.anchor)/previous.canvas:(previous.left+previous.width/2)/previous.canvas;
         model.current.request(previous.scale,width/2,ratio);
       }else if(!pending.current)model.current.read();
       oldWidth=width;
