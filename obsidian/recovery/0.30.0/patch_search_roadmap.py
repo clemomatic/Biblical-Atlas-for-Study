@@ -29,9 +29,7 @@ function jwsdVariants(query){
   return out;
 }
 function jwsdGuideUrl(text,match){
-  const url=new URL(Vw(text,{scope:"all",match}));
-  url.searchParams.append("fc[]","rsg");
-  return url.href;
+  return Vw(text,{scope:"index",match});
 }
 function jwsdScopeUrl(text,scope,match){
   return scope==="guide"?jwsdGuideUrl(text,match):Vw(text,{scope,match});
@@ -40,14 +38,14 @@ function jwsdSafeScope(scope){return ["all","index","guide","perspicace"].includ
 function jwsdSnapshotSearch(view){
   const current=jwsdSearchSession(view).current;
   if(!current||current.status!=="ok"||!current.base)return;
-  const recent=jwsdResearchState(view).recent;
-  recent.delete(current.base);recent.set(current.base,{...current,rows:current.rows.slice(0,250)});
+  const recent=jwsdResearchState(view).recent,key=current.scope+"|"+current.base;
+  recent.delete(key);recent.set(key,{...current,rows:current.rows.slice(0,250)});
   while(recent.size>12)recent.delete(recent.keys().next().value);
 }
 function jwsdRestoreSearch(view,record){
   const session=jwsdSearchSession(view);session.sequence++;
   view.query=record.query;view.searchScope=jwsdSafeScope(record.scope);view.searchMatch=record.match==="sen"?"sen":"par";
-  const saved=jwsdResearchState(view).recent.get(record.base||record.url);
+  const saved=jwsdResearchState(view).recent.get(record.scope+"|"+(record.base||record.url));
   if(saved){session.current={...saved,rows:[...saved.rows]};session.visible=30;jwsdSearchRender(view);return}
   void jwsdRunSearch(view);
 }
@@ -58,7 +56,7 @@ function jwsdAddResearchTools(view,panel){
   if(query){
     const row=tools.createDiv({cls:"jwsd-inline-search-actions"});
     He(row,"Dans mes notes","notebook-text",()=>void jwsdSearchLocal(view,query));
-    He(row,"Sources conservées","bookmark",()=>{session.local={query,status:"ok",kind:"saved",rows:jwsdFindSaved(view,query)};jwsdSearchRender(view)});
+    He(row,"Sources conservées","bookmark",()=>{session.localSequence=(session.localSequence||0)+1;session.local={query,status:"ok",kind:"saved",rows:jwsdFindSaved(view,query)};jwsdSearchRender(view)});
     if(Va(query)&&view.searchScope==="all")He(row,"Publications sur ce verset","search",()=>{view.searchScope="index";void jwsdRunSearch(view)});
     if(Va(query)&&view.searchScope!=="all")He(row,"Lire le passage","book-open-text",()=>view.focusReference(Yi(query),query));
     if(current&&current.query===query&&["empty","unrecognized"].includes(current.status))for(const variant of jwsdVariants(query))He(row,"Essayer : "+variant,"search",()=>{view.query=variant;void jwsdRunSearch(view)});
@@ -70,7 +68,7 @@ function jwsdAddResearchTools(view,panel){
     box.createEl("summary",{text:"Reprendre une recherche"});
     const seen=new Set();
     for(const entry of [...recent,...history]){
-      const url=entry.base||entry.url;if(!url||seen.has(url)||seen.size>=8)continue;seen.add(url);
+      const url=entry.base||entry.url,key=entry.scope+"|"+url;if(!url||seen.has(key)||seen.size>=8)continue;seen.add(key);
       He(box,entry.query+" · "+({all:"Publications",index:"Index",guide:"Guide",perspicace:"Perspicace"}[entry.scope]||"Publications"),"history",()=>jwsdRestoreSearch(view,entry));
     }
   }
@@ -100,7 +98,7 @@ async function jwsdSearchLocal(view,query){
           const text=await vault.cachedRead(file);
           if(text.length>1000000){skipped++;continue}
           item={stamp,lines:text.split(/\r?\n/)};cache.set(file.path,item);
-          while(cache.size>120)cache.delete(cache.keys().next().value);
+          while(cache.size>40)cache.delete(cache.keys().next().value);
         }
         let matches=0;
         for(let line=0;line<item.lines.length;line++){
@@ -185,14 +183,18 @@ def patch_search_roadmap(bundle: bytes) -> bytes:
     # Alpha 26: Unicode normalization; keep official order as default.
     once('const text=Ua(query).trim().slice(0,250);','const text=jwsdNormalizeQuery(query).slice(0,250);scope=jwsdSafeScope(scope);')
     once('if(scope!=="all"&&!direct)url=Vw(text,{scope,match});','if(scope!=="all"&&!direct)url=jwsdScopeUrl(text,scope,match);')
-    once('guide:"Guide (filtre Index)"','guide:"Guide (filtre expérimental)"')
+    once('guide:"Guide (filtre Index)"','guide:"Guide (dans les résultats Index)"')
     # Alpha 27–29: local search, source groups, history and related references.
     once('heading.createEl("h3",{text:"Résultats WOL"});','heading.createEl("h3",{text:"Résultats WOL"});jwsdAddResearchTools(view,panel);jwsdRenderRelated(view,panel);')
     once('const sequence=++session.sequence,previous=session.current;','jwsdSnapshotSearch(view);const sequence=++session.sequence,previous=session.current;session.visible=30;')
     once('session.current={...intent,base:intent.url,url,...result,rows,failedPage:append&&result.status!=="ok"?url:null};','session.current={...intent,base:intent.url,url,...result,rows,failedPage:append&&result.status!=="ok"?url:null};jwsdSnapshotSearch(view);')
-    once('for(const row of current.rows){','const order=actions.createEl("select",{attr:{"aria-label":"Ordre des résultats"}});for(const [value,title] of [["official","Ordre WOL"],["relevance","Correspondances proches"]])order.createEl("option",{text:title,attr:{value}});order.value=session.order||"official";order.addEventListener("change",()=>{session.order=order.value;jwsdSearchRender(view)});const ordered=session.order==="relevance"?jwsdRankRows(current.rows,current.query):current.rows;for(const row of ordered.slice(0,session.visible||30)){')
+    once('for(const row of current.rows){','const order=actions.createEl("select",{attr:{"aria-label":"Ordre des résultats"}});for(const [value,title] of [["official","Ordre WOL"],["relevance","Correspondances proches"]])order.createEl("option",{text:title,attr:{value}});order.value=session.order||"official";order.addEventListener("change",()=>{session.order=order.value;jwsdSearchRender(view)});const scoped=current.scope==="guide"?current.rows.filter(row=>/guide de recherche|\\brsg\\d*\\b/i.test(row.source)):current.rows;const ordered=session.order==="relevance"?jwsdRankRows(scoped,current.query):scoped;if(current.scope==="guide")panel.createEl("p",{cls:"jwsd-inline-search-status",text:"Guide : "+scoped.length+" résultat(s) identifié(s) parmi "+current.rows.length+" résultats Index chargés. Consulte les pages suivantes pour approfondir."});for(const row of ordered.slice(0,session.visible||30)){')
     once('He(buttons,"Source","external-link",','He(buttons,"Références","list-tree",()=>void jwsdExploreDocument(view,row));He(buttons,"Source","external-link",')
     once('if(current.next&&intent?.url===current.base)He(panel,','if(ordered.length>(session.visible||30))He(panel,"Afficher plus de résultats","chevron-down",()=>{session.visible=(session.visible||30)+30;jwsdSearchRender(view)});else if(current.next&&intent?.url===current.base)He(panel,')
+    once('const same=previous?.base===intent.url;','const same=previous?.base===intent.url&&previous?.scope===intent.scope;')
+    once('if(session.current?.url===url&&session.current.status==="loading")return;','if(session.current?.url===url&&session.current.scope===intent.scope&&session.current.status==="loading")return;')
+    once('if(intent?.url!==current.base)','if(intent?.url!==current.base||intent?.scope!==current.scope)')
+    once('else if(current.next&&intent?.url===current.base)','else if(current.next&&intent?.url===current.base&&intent?.scope===current.scope)')
     # Alpha 30: bounded concurrent requests, stable layout, queued writes.
     once('const result=await jwsdFetchSearch(url,args=>Y.requestUrl(args));','const result=await jwsdRequestPage(view,url);')
     once('const session=jwsdSearchSession(view);\n  if(session.saving.has(row.url))return;','const session=jwsdSearchSession(view);\n  if(session.saving.has(row.url))return;')
