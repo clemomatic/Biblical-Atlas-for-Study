@@ -119,7 +119,7 @@ function jwsdAuditDialog({onClose}){
     I.jsx("h2",{children:"Registre documentaire"}),
     I.jsx("button",{type:"button",className:"atlas-control",onClick:onClose,children:"Fermer"}),
     I.jsx("p",{children:rows.length+" fiches sources · "+rows.filter(r=>r.issues.length).length+" à examiner sur des contrôles structurels. Aucune source n’est déclarée relue par cet audit."}),
-    I.jsx("div",{className:"jwsd-dossier-list",children:counts.map((n,i)=>I.jsx("span",{children:i+"/4 · "+n+" fiche(s)"},i))}),
+    I.jsx("div",{className:"jwsd-dossier-list",children:counts.map((n,i)=>I.jsx("span",{children:["Non évaluée","Hypothèse","Plausible","Élevée déclarée","Très élevée déclarée"][i]+" : "+n},i))}),
     I.jsx("input",{type:"search",value:query,placeholder:"Titre, identifiant, méthode",onChange:e=>{setQuery(e.target.value);setLimit(40)},"aria-label":"Filtrer le registre"}),
     I.jsxs("label",{children:[I.jsx("input",{type:"checkbox",checked:only,onChange:e=>setOnly(e.target.checked)})," Contrôles structurels à examiner"]}),
     I.jsx("div",{className:"jwsd-audit-results",children:shown.slice(0,limit).map(r=>I.jsxs("details",{children:[I.jsx("summary",{children:r.title+" · "+r.id}),I.jsx(jwsdCertaintyMeter,{profile:r.profile}),I.jsx("p",{children:r.profile.method+" · "+r.profile.precision+" · "+r.review}),I.jsx("p",{children:r.issues.length?r.issues.join(" ; "):"Aucune anomalie structurelle détectée par ces contrôles."})]},r.id))}),
@@ -149,8 +149,8 @@ def patch_dossier(bundle:bytes)->bytes:
     once('return()=>{oe.removeLayer(Te),oe.getContainer().style.backgroundColor=""}}if(!v)','return()=>{live=false;oe.removeLayer(Te),oe.getContainer().style.backgroundColor=""}}if(!v)')
     once('[he,je]=$.useState(h5);return','[he,je]=$.useState(h5),[jwsdTerrain,jwsdSetTerrain]=$.useState({ok:0,failed:0});return')
     once('_==="natural-relief"?"Fond physique":"Repérage actuel"','_==="terrain-detail"?"Relief détaillé":_==="natural-relief"?"Fond physique":"Repérage actuel"')
-    once('I.jsx(jwsdMapSymbolKey,{}),I.jsx("div",{role:"radiogroup"','I.jsx(jwsdTerrainStatus,{status:jwsdTerrain,online:v,mode:_}),I.jsx(jwsdMapSymbolKey,{}),I.jsx("div",{role:"radiogroup"')
     once('["natural-relief","Fond physique",Q?"Relief détaillé si disponible, hydrographie et paysages":"Sans routes modernes",Nh],','["natural-relief","Fond physique",Q?"Fond général et hydrographie":"Sans routes modernes",Nh],...(Q?[["terrain-detail","Relief détaillé","Ombrage Mapterhorn · en ligne ou cache",Nh]]:[]),')
+    once('I.jsx(TA,{"aria-hidden":"true",className:\x60size-4 text-[var(--color-ink-muted)] transition-transform \x24{he?"rotate-180":""}\x60})]}),n&&n.startYear','I.jsx(TA,{"aria-hidden":"true",className:\x60size-4 text-[var(--color-ink-muted)] transition-transform \x24{he?"rotate-180":""}\x60})]}),I.jsx(jwsdTerrainStatus,{status:jwsdTerrain,online:v,mode:_}),n&&n.startYear')
     # Compact dossier replaces the decorative hero, preserves native relationships and references.
     once('onExplorePeriod:jwsdExplore,hideOnMobile:w=!1','onExplorePeriod:jwsdExplore,onFitPeriod:jwsdFit,onInsertEvidence:jwsdInsert,hideOnMobile:w=!1')
     start=s.index('I.jsxs("div",{className:"relative shrink-0",children:[I.jsx(q5,{title:U,type:O,media:de,')
