@@ -21,10 +21,10 @@ function jwsdMapPrecision(place){
   if(precision==="site")return {key:"site",label:"Position de site renseignée"};
   return {key:"unspecified",label:"Précision géographique non renseignée"};
 }
-function jwsdMapMarkerElement(place,style,showLabel,highlight,level){
+function jwsdMapMarkerElement(place,style,showLabel,highlight,level,studyCount=0){
   const root=document.createElement("div");root.className="atlas-map-marker-host jwsd-map-symbol-host";
   const kind=jwsdMapKind(place),precision=jwsdMapPrecision(place);
-  root.dataset.kind=kind;root.dataset.precision=precision.key;root.dataset.level=level;
+  root.dataset.kind=kind;root.dataset.precision=precision.key;root.dataset.level=level;if(studyCount){root.dataset.studyLinked=String(studyCount);root.title=studyCount+" note(s) d’étude reliée(s)"}
   if(highlight)root.dataset.selected="true";
   const symbol=document.createElement("span");symbol.className="jwsd-map-symbol";symbol.setAttribute("aria-hidden","true");
   if(typeof style?.color==="string"&&CSS.supports("color",style.color))symbol.style.setProperty("--jwsd-map-symbol-color",style.color);
