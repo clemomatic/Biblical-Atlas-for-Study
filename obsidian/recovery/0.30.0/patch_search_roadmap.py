@@ -57,7 +57,7 @@ function jwsdAddResearchTools(view,panel){
     const row=tools.createDiv({cls:"jwsd-inline-search-actions"});
     He(row,"Dans mes notes","notebook-text",()=>void jwsdSearchLocal(view,query));
     He(row,"Sources conservées","bookmark",()=>{session.localSequence=(session.localSequence||0)+1;session.local={query,status:"ok",kind:"saved",rows:jwsdFindSaved(view,query)};jwsdSearchRender(view)});
-    if(Va(query)&&view.searchScope==="all")He(row,"Publications sur ce verset","search",()=>{view.searchScope="index";void jwsdRunSearch(view)});
+    if(Va(query)&&view.searchScope==="all")He(row,"Index de ce verset","search",()=>{view.searchScope="index";void jwsdRunSearch(view)});
     if(Va(query)&&view.searchScope!=="all")He(row,"Lire le passage","book-open-text",()=>view.focusReference(Yi(query),query));
     if(current&&current.query===query&&["empty","unrecognized"].includes(current.status))for(const variant of jwsdVariants(query))He(row,"Essayer : "+variant,"search",()=>{view.query=variant;void jwsdRunSearch(view)});
   }
@@ -75,7 +75,7 @@ function jwsdAddResearchTools(view,panel){
   if(session.local)jwsdRenderLocal(view,tools,session.local);
 }
 function jwsdFindSaved(view,query){
-  const q=jwsdSearchFold(query);
+  const q=jwsdSearchFold(query);if(!q)return [];
   return jwsdRankRows((view.host.getResearchCollection()?.captures||[]).filter(row=>jwsdSearchFold([row.label,row.excerpt,row.comment].join(" ")).includes(q)),query).slice(0,100);
 }
 async function jwsdSearchLocal(view,query){
@@ -83,7 +83,7 @@ async function jwsdSearchLocal(view,query){
   session.localSequence=seq;session.local={query,status:"loading",kind:"notes",rows:[]};jwsdSearchRender(view);
   const vault=view.app?.vault||view.host.app?.vault;
   if(!vault){session.local={query,status:"unavailable",kind:"notes",rows:[]};jwsdSearchRender(view);return}
-  const files=vault.getMarkdownFiles(),q=jwsdSearchFold(query),rows=[];
+  const files=vault.getMarkdownFiles(),q=jwsdSearchFold(query),rows=[];if(!q){session.local={query,status:"ok",kind:"notes",rows:[]};jwsdSearchRender(view);return}
   const cache=state.localCache,paths=new Set(files.map(f=>f.path));
   for(const path of cache.keys())if(!paths.has(path))cache.delete(path);
   let index=0,skipped=0,unread=0;
@@ -108,7 +108,7 @@ async function jwsdSearchLocal(view,query){
         }
         if(!matches&&jwsdSearchFold(file.path).includes(q))rows.push({path:file.path,label:file.basename||file.path,line:0,excerpt:"Correspondance dans le nom de la note"});
       }catch{unread++}
-      if(index%20===0)await new Promise(resolve=>setTimeout(resolve,0));
+      await new Promise(resolve=>setTimeout(resolve,0));
     }
   }));
   if(session.localSequence!==seq)return;
@@ -186,7 +186,7 @@ def patch_search_roadmap(bundle: bytes) -> bytes:
     once('guide:"Guide (filtre Index)"','guide:"Guide (dans les résultats Index)"')
     # Alpha 27–29: local search, source groups, history and related references.
     once('heading.createEl("h3",{text:"Résultats WOL"});','heading.createEl("h3",{text:"Résultats WOL"});jwsdAddResearchTools(view,panel);jwsdRenderRelated(view,panel);')
-    once('const sequence=++session.sequence,previous=session.current;','jwsdSnapshotSearch(view);const sequence=++session.sequence,previous=session.current;session.visible=30;')
+    once('const sequence=++session.sequence,previous=session.current;','jwsdSnapshotSearch(view);const sequence=++session.sequence,previous=session.current;session.visible=explicitUrl?(session.visible||30)+30:30;')
     once('session.current={...intent,base:intent.url,url,...result,rows,failedPage:append&&result.status!=="ok"?url:null};','session.current={...intent,base:intent.url,url,...result,rows,failedPage:append&&result.status!=="ok"?url:null};jwsdSnapshotSearch(view);')
     once('for(const row of current.rows){','const order=actions.createEl("select",{attr:{"aria-label":"Ordre des résultats"}});for(const [value,title] of [["official","Ordre WOL"],["relevance","Correspondances proches"]])order.createEl("option",{text:title,attr:{value}});order.value=session.order||"official";order.addEventListener("change",()=>{session.order=order.value;jwsdSearchRender(view)});const scoped=current.scope==="guide"?current.rows.filter(row=>/guide de recherche|\\brsg\\d*\\b/i.test(row.source)):current.rows;const ordered=session.order==="relevance"?jwsdRankRows(scoped,current.query):scoped;if(current.scope==="guide")panel.createEl("p",{cls:"jwsd-inline-search-status",text:"Guide : "+scoped.length+" résultat(s) identifié(s) parmi "+current.rows.length+" résultats Index chargés. Consulte les pages suivantes pour approfondir."});for(const row of ordered.slice(0,session.visible||30)){')
     once('He(buttons,"Source","external-link",','He(buttons,"Références","list-tree",()=>void jwsdExploreDocument(view,row));He(buttons,"Source","external-link",')
@@ -196,6 +196,9 @@ def patch_search_roadmap(bundle: bytes) -> bytes:
     once('if(intent?.url!==current.base)','if(intent?.url!==current.base||intent?.scope!==current.scope)')
     once('else if(current.next&&intent?.url===current.base)','else if(current.next&&intent?.url===current.base&&intent?.scope===current.scope)')
     # Alpha 30: bounded concurrent requests, stable layout, queued writes.
+    once('current.status==="network"?"Connexion à WOL indisponible.":','current.status==="network"?"Connexion à WOL indisponible.":current.status==="busy"?"Plusieurs recherches sont en cours. Réessaie dans un instant.":')
+    once('text:current.rows.length+" affiché(s)"','text:current.rows.length+" chargé(s)"')
+    once('async onClose(){jwsdSearchSession(this).sequence++;','async onClose(){const jwsdSession=jwsdSearchSession(this);jwsdSession.sequence++;jwsdSession.localSequence=(jwsdSession.localSequence||0)+1;jwsdSession.relatedSequence=(jwsdSession.relatedSequence||0)+1;')
     once('const result=await jwsdFetchSearch(url,args=>Y.requestUrl(args));','const result=await jwsdRequestPage(view,url);')
     once('const session=jwsdSearchSession(view);\n  if(session.saving.has(row.url))return;','const session=jwsdSearchSession(view);\n  if(session.saving.has(row.url))return;')
     once('session.saving.add(row.url);\n  try{','session.saving.add(row.url);\n  const state=jwsdResearchState(view),prior=state.write;let release;state.write=new Promise(resolve=>release=resolve);await prior.catch(()=>{});\n  try{')
