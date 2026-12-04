@@ -1,0 +1,104 @@
+"""Rebuild timeline canvas from a new interval layout. Keep native chronology and study callbacks."""
+TIMELINE_REBUILD = r"""function jwsdNewTimelineLayout(records,options={}){
+  const gap=8, compact=!!options.compact, book=!!options.book, biography=!!options.biography, selected=options.selected;
+  const seen=new Set(),normal=[],small=[];
+  for(const record of records){
+    const event=record.primaryEvent;
+    if(!event?.id||seen.has(event.id)||!Number.isFinite(record.startX)||!Number.isFinite(record.endX))continue;
+    seen.add(event.id);
+    const start=record.startX,end=Math.max(start,record.endX),point=!!event.isPoint;
+    const label=String(event.text||"Sans titre");
+    const width=Math.max(point?12:3,end-start);
+    const labelWidth=Math.min(192,Math.max(52,label.length*7+14));
+    const protectedItem=event.id===selected||(!book&&event.timelineLevel==="overview")||biography;
+    const item={id:event.id,event,start,end,point,width,label,labelWidth,group:false};
+    if(!protectedItem&&(point||width<48))small.push(item);else normal.push(item);
+  }
+  small.sort((a,b)=>a.start-b.start||a.id.localeCompare(b.id));
+  let batch=[];
+  function flush(){
+    if(!batch.length)return;
+    if(batch.length===1){normal.push(batch[0]);batch=[];return;}
+    const start=batch[0].start,end=Math.max(...batch.map(x=>x.end)),events=batch.map(x=>x.event);
+    normal.push({id:"cluster:"+batch.map(x=>x.id).join("|"),start,end,events,group:true,point:true,width:34,labelWidth:34});
+    batch=[];
+  }
+  for(const item of small){
+    if(batch.length&&Math.max(item.end,batch[0].end)-batch[0].start>(compact?64:34))flush();
+    batch.push(item);
+  }
+  flush();
+  normal.sort((a,b)=>a.start-b.start||Number(a.group)-Number(b.group)||b.width-a.width||a.id.localeCompare(b.id));
+  const tracks=[],items=[];
+  for(const item of normal){
+    const labelVisible=!item.group&&(!compact||item.event.id===selected||item.event.timelineLevel==="overview"||biography||book);
+    const extent=item.group?Math.max(34,item.end-item.start):biography?Math.max(item.width,item.labelWidth+6):item.point?(labelVisible?item.labelWidth+18:16):Math.max(item.width,labelVisible?Math.min(item.width,192):3);
+    const left=item.start-(item.point&&!item.group?7:0);
+    const right=item.start+extent+gap;
+    let track=tracks.findIndex(last=>last<=left);
+    if(track<0){track=tracks.length;tracks.push(right)}else tracks[track]=right;
+    items.push({...item,track,left,right,labelVisible});
+  }
+  return {items,tracks:tracks.length,total:seen.size};
+}
+function jwsdNewTimelineDate(event){
+  if(event.temporalSpan?.displayLabel)return event.temporalSpan.displayLabel;
+  return jwsdTimelineDate(event);
+}
+function jwsdNewTimelineEra({eras,toX,viewport}){
+  const records=eras.map(era=>({startX:toX(era.startPos),endX:toX(era.endPos),primaryEvent:{id:era.id,text:era.name,isPoint:false,timelineLevel:"overview",era}}));
+  const layout=jwsdNewTimelineLayout(records,{selected:null});
+  return I.jsx("section",{className:"jwsd-new-tl-era","aria-label":"Ères historiques",style:{height:Math.max(1,layout.tracks)*28},children:layout.items.map(item=>{
+    const left=Math.max(item.start,viewport.startX),right=Math.min(item.end,viewport.endX),width=right-left;
+    if(width<=0)return null;
+    return I.jsxs("div",{className:"jwsd-new-tl-era-item",style:{left:item.start,top:item.track*28,width:Math.max(2,item.end-item.start)},title:item.label,children:[I.jsx("span",{style:{left:Math.max(4,left-item.start+5),maxWidth:Math.max(0,width-10)},children:width>=36?item.label:""})]},item.id);
+  })});
+}
+function jwsdNewTimelineLane({lane,viewport,selected,compact,collapsed,onToggle,onSelect,onHover,onGroup,personName,related,probe,toX}){
+  const biography=!!lane.biographyLaneId,book=!!lane.book,layout=jwsdNewTimelineLayout(lane.events,{compact,book,biography,selected});
+  const height=biography?56:34;
+  return I.jsxs("section",{className:"jwsd-new-tl-lane","data-timeline-kind":book?"books":biography?"biography":lane.semanticKind||"period","data-timeline-lane":lane.semanticLaneId||lane.biographyLaneId||"books",children:[
+    I.jsxs("button",{type:"button",className:"jwsd-new-tl-heading","aria-expanded":!collapsed,onClick:onToggle,children:[jwsdTimelineIcon(book?"book":jwsdTimelineKind(lane.semanticLaneId,lane.biographyLaneId)),I.jsx("span",{children:lane.categoryName}),I.jsx("small",{children:layout.total}),I.jsx("span",{className:"jwsd-new-tl-chevron","aria-hidden":"true",children:collapsed?"›":"⌄"})]}),
+    !collapsed&&I.jsx("div",{className:"jwsd-new-tl-track",style:{height:Math.max(1,layout.tracks)*height+8},children:layout.items.filter(item=>item.right>=viewport.startX-210&&item.left<=viewport.endX+210).map(item=>{
+      const top=item.track*height+4;
+      if(item.group)return I.jsxs("div",{className:"jwsd-new-tl-group",style:{left:item.start,top},children:[I.jsx("span",{className:"jwsd-new-tl-group-range",style:{width:Math.max(1,item.end-item.start)},"aria-hidden":"true"}),I.jsx("button",{type:"button",className:"jwsd-new-tl-count",onClick:e=>{e.stopPropagation();onGroup(item.events)},"aria-label":"Consulter "+item.events.length+" éléments proches",title:item.events.length+" éléments proches — afficher les fiches",children:"+"+item.events.length})]},item.id);
+      const event=item.event,active=event.id===selected,certainty=event.certainty||"unspecified",uncertain=certainty==="possible"||certainty==="unknown"||certainty==="probable";
+      const date=jwsdNewTimelineDate(event),label=biography?personName(event):item.label;
+      const visibleStart=Math.max(item.start,viewport.startX),labelOffset=Math.max(2,visibleStart-item.start+4),labelSpace=Math.max(0,item.width-labelOffset-4);
+      const calc=event.historicalPersonId?related?.get(event.historicalPersonId):undefined;
+      const age=probe&&event.historicalPersonId&&probe.position>=event.startPos&&probe.position<=event.endPos?{offset:toX(probe.position)-item.start,label:probe.ages.get(event.historicalPersonId)?.label??"Âge inconnu",explanation:probe.ages.get(event.historicalPersonId)?.explanation??""}:undefined;
+      const props={type:"button",className:"jwsd-new-tl-item"+(item.point?" is-point":biography?" is-person":" is-period"),style:{left:item.start,top,width:item.point?item.labelVisible?item.labelWidth+18:16:biography?Math.max(item.width,item.labelWidth+6):item.width},onClick:e=>{e.stopPropagation();onSelect(event)},onMouseEnter:()=>onHover(event.id),onMouseLeave:()=>onHover(null),onFocus:()=>onHover(event.id),onBlur:()=>onHover(null),"aria-label":label+" · "+date,"aria-pressed":active,"data-event-id":event.id,"data-certainty":certainty,"data-fuzzy-start":event.fuzzyStart?"yes":"no","data-fuzzy-end":event.fuzzyEnd?"yes":"no",title:label+" · "+date};
+      if(biography&&!item.point)return I.jsx("button",{...props,children:I.jsx(jD,{event,width:item.width,isActive:active,label,labelOffset:labelOffset,labelWidth:item.labelWidth,markerOffset:calc&&related.marker!==null?related.marker-item.start:undefined,calculation:calc,probe:age})},item.id);
+      if(item.point)return I.jsxs("button",{...props,children:[I.jsx("span",{className:"jwsd-new-tl-dot"+(uncertain?" is-uncertain":""),"aria-hidden":"true"}),item.labelVisible&&I.jsx("span",{className:"jwsd-new-tl-point-name",children:label})]},item.id);
+      return I.jsxs("button",{...props,children:[I.jsx("span",{className:"jwsd-new-tl-interval"+(uncertain?" is-uncertain":""),"aria-hidden":"true"}),item.labelVisible&&labelSpace>=26&&I.jsx("span",{className:"jwsd-new-tl-period-name",style:{left:labelOffset,maxWidth:labelSpace},children:label})]},item.id);
+    })})
+  ]});
+}
+function jwsdNewTimelineCanvas({eras,books,lanes,ticks,viewport,toX,selected,compact,closed,onToggle,onSelect,onHover,onGroup,personName,related,probe,discovery,onDiscover}){
+  const all=books.length?[{categoryName:"Livres bibliques",book:true,events:books,semanticLaneId:"books"},...lanes]:lanes;
+  return I.jsxs("div",{className:"jwsd-new-tl-canvas",children:[
+    I.jsx("div",{className:"jwsd-new-tl-axis","aria-label":"Règle chronologique",children:ticks.map(tick=>I.jsxs("span",{className:"jwsd-new-tl-tick",style:{left:toX(tick.position)},children:[I.jsx("span",{children:tick.label}),I.jsx("i",{"aria-hidden":"true"})]},tick.position))}),
+    I.jsx(jwsdNewTimelineEra,{eras,toX,viewport}),
+    discovery.length>0&&I.jsx("div",{className:"jwsd-new-tl-discovery","aria-label":"Événements à découvrir en zoomant",children:discovery.map(group=>I.jsx("button",{type:"button",className:"jwsd-new-tl-count",style:{position:"absolute",left:Math.max(viewport.startX+4,Math.min(viewport.endX-38,group.x-17))},onClick:e=>{e.stopPropagation();onDiscover(group)},"aria-label":"Explorer "+group.events.length+" événements à cette échelle",children:"+"+group.events.length},group.events.map(e=>e.id).join("|")))}),
+    I.jsx("div",{className:"jwsd-new-tl-body",children:all.map(lane=>I.jsx(jwsdNewTimelineLane,{lane,viewport,selected,compact,collapsed:closed.has(lane.categoryName),onToggle:()=>onToggle(lane.categoryName),onSelect,onHover,onGroup,personName,related,probe,toX},lane.semanticLaneId||lane.biographyLaneId||lane.categoryName))})
+  ]});
+}
+"""
+def patch_timeline_rebuild(bundle: bytes) -> bytes:
+    s=bundle.decode()
+    # Entire visual canvas, not just its stylesheet. The native toolbar, viewport,
+    # year conversion, data filtering, selection, touch/zoom and detail panel remain.
+    start=s.index('I.jsxs("div",{style:{height:\x60\x24{KE}px\x60},className:"relative z-[6]')
+    end=s.index(']}),mn&&I.jsx(xD,{event:mn',start)
+    removed=s[start:end]
+    assert 'era-wash-' in removed and 'book-frame-' in removed and 'jwsd-tl-canvas-lanes' in removed
+    canvas='''I.jsx(jwsdNewTimelineCanvas,{eras:t,books:mr,lanes:[...Xe,...Ft],ticks:Ct,viewport:D,toX:Ta,selected:o,compact:Nt,closed:oe,onToggle:re,onSelect:event=>{fe(null);pe(null);p(event)},onHover:pe,onGroup:events=>jwsdSetGroup(events),personName:event=>i.find(person=>person.id===event.historicalPersonId)?.name??event.text.split(" — ")[0],related:Object.assign(new Map(ga),{marker:ft}),probe:B,discovery:jwsdDiscovery,onDiscover:group=>{if(U.current)ur(group.nextScale,U.current.clientWidth/2,group.x/We)}})'''
+    # The boundary includes one closing element of the old canvas, then the
+    # native scrolling div closes. Keep the latter and the existing hover card.
+    assert removed.endswith('})})'), removed[-100:]
+    s=s[:start]+canvas+s[end:]
+    start=s.index('Ft.length>0&&I.jsx("section",{"data-testid":"timeline-context-dock"')
+    end=s.index('I.jsxs("details",{className:"jwsd-tl-footer',start)
+    assert 'pinned-event-' in s[start:end]
+    s=s[:start]+s[end:]
+    return (s+'\n'+TIMELINE_REBUILD+'\n').encode()
