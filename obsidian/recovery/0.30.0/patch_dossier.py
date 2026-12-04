@@ -163,7 +163,7 @@ function jwsdDossier({entity,person,title,event,events,people,places,relations,o
     I.jsx("h3",{children:"Repères d’étude"}),
     record?I.jsxs(I.Fragment,{children:[
       I.jsx(jwsdCertaintyMeter,{profile}),
-      I.jsx("p",{className:"jwsd-dossier-muted",children:"Confiance dans le positionnement chronologique selon le corpus, non dans le récit biblique. Indice ordinal, non une probabilité ni une validation de source."}),
+      I.jsx("p",{className:"jwsd-dossier-muted",children:"Confiance dans le positionnement chronologique selon le corpus, non dans le récit biblique. Indice ordinal, non une probabilité ni une validation de source."}),entity?.personalization&&I.jsx("p",{className:"jwsd-dossier-muted",children:"Fiche personnalisée : ces repères et justifications se rapportent au corpus original, pas nécessairement aux données modifiées dans le coffre."}),
       I.jsxs("dl",{children:[
         I.jsx("dt",{children:"Début déclaré"}),I.jsx("dd",{children:record.startLabel||"Non déterminé"}),
         I.jsx("dt",{children:"Fin déclarée"}),I.jsx("dd",{children:record.endLabel||"Non déterminée"}),
@@ -205,8 +205,9 @@ function jwsdAuditDialog({onClose,reviewStore}){
 function jwsdDossierHeader({title,type,onClose}){
   return I.jsxs("header",{className:"jwsd-dossier-header",children:[I.jsxs("div",{children:[I.jsx("small",{children:type}),I.jsx("h2",{children:title})]}),I.jsx("button",{type:"button",className:"atlas-control",onClick:onClose,"aria-label":"Fermer la fiche",children:"×"})]});
 }
-function jwsdTerrainStatus({status,online,mode}){
+function jwsdTerrainStatus({status,online,mode,zoom}){
   if(mode!=="terrain-detail")return null;
+  if(zoom<3)return I.jsx("p",{className:"jwsd-terrain-status",children:"Agrandis la carte pour afficher le relief détaillé."});
   return I.jsx("p",{className:"jwsd-terrain-status",role:"status",children:status?.ok?"Relief Mapterhorn : "+status.ok+" tuile(s) affichée(s)"+(status.failed?" · "+status.failed+" indisponible(s)":""):status?.failed?online?"Relief indisponible ; fond simplifié conservé.":"Aucun relief en cache. Active les cartes en ligne dans les réglages.":online?"Chargement du relief détaillé…":"Recherche du relief en cache…"});
 }
 """
@@ -226,7 +227,7 @@ def patch_dossier(bundle:bytes)->bytes:
     once('[he,je]=$.useState(h5);return','[he,je]=$.useState(h5),[jwsdTerrain,jwsdSetTerrain]=$.useState({ok:0,failed:0});return')
     once('_==="natural-relief"?"Fond physique":"Repérage actuel"','_==="terrain-detail"?"Relief détaillé":_==="natural-relief"?"Fond physique":"Repérage actuel"')
     once('["natural-relief","Fond physique",Q?"Relief détaillé si disponible, hydrographie et paysages":"Sans routes modernes",Nh],','["natural-relief","Fond physique",Q?"Fond général et hydrographie":"Sans routes modernes",Nh],...(Q?[["terrain-detail","Relief détaillé","Ombrage Mapterhorn · en ligne ou cache",Nh]]:[]),')
-    once('I.jsx(TA,{"aria-hidden":"true",className:\x60size-4 text-[var(--color-ink-muted)] transition-transform \x24{he?"rotate-180":""}\x60})]}),n&&n.startYear','I.jsx(TA,{"aria-hidden":"true",className:\x60size-4 text-[var(--color-ink-muted)] transition-transform \x24{he?"rotate-180":""}\x60})]}),I.jsx(jwsdTerrainStatus,{status:jwsdTerrain,online:v,mode:_}),n&&n.startYear')
+    once('I.jsx(TA,{"aria-hidden":"true",className:\x60size-4 text-[var(--color-ink-muted)] transition-transform \x24{he?"rotate-180":""}\x60})]}),n&&n.startYear','I.jsx(TA,{"aria-hidden":"true",className:\x60size-4 text-[var(--color-ink-muted)] transition-transform \x24{he?"rotate-180":""}\x60})]}),I.jsx(jwsdTerrainStatus,{status:jwsdTerrain,online:v,mode:_,zoom:be}),n&&n.startYear')
     # Compact dossier replaces the decorative hero, preserves native relationships and references.
     once('onExplorePeriod:jwsdExplore,hideOnMobile:w=!1','onExplorePeriod:jwsdExplore,onFitPeriod:jwsdFit,onInsertEvidence:jwsdInsert,reviewStore:jwsdReviews,hideOnMobile:w=!1')
     start=s.index('I.jsxs("div",{className:"relative shrink-0",children:[I.jsx(q5,{title:U,type:O,media:de,')
