@@ -1,25 +1,7 @@
 name: Publish Bible Lab release
 
 # The plugin lives in /obsidian/ in this multi-project repository.
-on:
-  push:
-    branches: [main]
-    paths:
-      - obsidian/manifest.json
-      - .github/workflows/obsidian-release.yml
-  workflow_dispatch:
-    inputs:
-      source_ref:
-        description: "Branch or commit to package (main for stable, feature branch for preview)"
-        required: true
-        default: main
-        type: string
-      prerelease:
-        description: "Mark as prerelease (required for a feature branch)"
-        required: true
-        default: false
-        type: boolean
-
+on: []
 permissions:
   contents: write
 
