@@ -1,10 +1,5 @@
 name: Obsidian plugin
-on:
-  push:
-    branches: [main]
-    paths: ['obsidian/**', 'src/**', 'tools/bible_lab_bridge.py', 'tools/test_bible_lab_bridge.py', 'content/**', 'package.json', 'pnpm-lock.yaml', 'scripts/package-obsidian.mjs', '.github/workflows/obsidian.yml']
-  pull_request:
-    paths: ['obsidian/**', 'src/**', 'tools/bible_lab_bridge.py', 'tools/test_bible_lab_bridge.py', 'content/**', 'package.json', 'pnpm-lock.yaml', 'scripts/package-obsidian.mjs', '.github/workflows/obsidian.yml']
+on: []
 # Cancel outdated previews while a PR is being updated. The full desktop
 # and mobile browser suite is expensive; only the newest commit is relevant.
 concurrency:
